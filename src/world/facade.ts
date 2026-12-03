@@ -119,9 +119,10 @@ export function makeFacadeMaterial(plaster: { map: THREE.Texture; normalMap: THR
               if (frame > 0.5) { base = vec3(0.12, 0.11, 0.1); roughOut = 0.4; metalOut = 0.5; }
               else {
                 vec3 shopC = 0.5 + 0.5 * cos(6.2831 * (shopRnd * 5.0 + vec3(0.0, 0.33, 0.67)));
-                base = mix(vec3(0.05), shopC * 0.25, 0.6);
+                shopC = mix(vec3(dot(shopC, vec3(0.33))), shopC, 0.35);
+                base = mix(vec3(0.04), shopC * 0.18, 0.5);
                 roughOut = 0.05; metalOut = 0.0;
-                emissOut = mix(vec3(1.0, 0.85, 0.6), shopC, 0.35) * (0.15 + uNight * 1.4) * smoothstep(0.2, 1.4, v);
+                emissOut = mix(vec3(1.0, 0.82, 0.58), shopC, 0.25) * (0.04 + uNight * 1.2) * smoothstep(0.2, 1.4, v);
               }
               // rótulo encima
               if (v > gH - 1.25 && v < gH - 0.85) { vec3 sc = 0.5 + 0.5 * cos(6.2831 * (shopRnd * 7.0 + vec3(0.1, 0.4, 0.7))); base = sc * 0.6; emissOut = sc * uNight * 0.9; }

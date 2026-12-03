@@ -26,7 +26,7 @@ export class Input {
   actions: Actions = { moveX: 0, moveY: 0, camX: 0, camY: 0, throttle: 0, brake: 0, handbrake: false, nitro: false, lookBack: false, horn: false };
   cinematicHeld = false;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement) {
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.keys.add(e.code);

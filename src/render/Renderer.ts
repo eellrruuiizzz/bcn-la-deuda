@@ -51,7 +51,7 @@ export class Renderer {
   private toneMapping: ToneMappingEffect;
   private renderPass: RenderPass;
 
-  constructor(canvas: HTMLCanvasElement, private preset: Preset, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  constructor(canvas: HTMLCanvasElement, preset: Preset, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: true, logarithmicDepthBuffer: false });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, preset.pixelRatio) * preset.renderScale);
     this.renderer.shadowMap.enabled = true;

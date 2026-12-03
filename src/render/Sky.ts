@@ -38,9 +38,11 @@ export class Sky {
           vec3 col = skyColor(d, true);
           // estrellas
           if (uNight > 0.0 && d.y > 0.0) {
-            vec3 sd = d * 420.0; vec2 cell = floor(sd.xz / (0.6 + d.y));
-            float s = step(0.9975, hash12(cell + floor(sd.y)));
-            col += vec3(s) * uNight * smoothstep(0.05, 0.35, d.y) * (0.5 + 0.5 * sin(uTime * 3.0 + cell.x));
+            vec2 sp = vec2(atan(d.z, d.x) * 160.0, asin(d.y) * 160.0);
+            vec2 cell = floor(sp);
+            float rs = hash12(cell);
+            float s = step(0.985, rs) * smoothstep(0.32, 0.0, length(fract(sp) - 0.5));
+            col += vec3(s) * (rs - 0.985) * 60.0 * uNight * smoothstep(0.05, 0.35, d.y) * (0.7 + 0.3 * sin(uTime * 3.0 + cell.x));
           }
           // nubes: capa a 2 km proyectada sobre la cúpula
           if (uClouds > 0.5 && d.y > 0.01) {
@@ -79,6 +81,6 @@ export class Sky {
 
   update(cameraPos: THREE.Vector3, light: number) {
     this.mesh.position.copy(cameraPos);
-    this.groundMat.color.setRGB(0.09 * light, 0.085 * light, 0.08 * light);
+    this.groundMat.color.setRGB(0.22 * light, 0.18 * light, 0.14 * light);
   }
 }
