@@ -1,6 +1,7 @@
 // Modelo procedural de coche (se sustituirá por GLB realistas): carrocería extruida con perfil
 // lateral y biselado, techo, lunas tintadas, faros/pilotos emisivos, retrovisores y ruedas con llanta.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export interface CarSpec {
   name: string;
@@ -180,3 +181,75 @@ export const CAR_SPECS: CarSpec[] = [
   { name: 'Montaña X5', length: 4.8, width: 1.95, height: 1.72, wheelbase: 2.9, wheelRadius: 0.38, color: 0x2a2d2e, profile: 'suv' },
   { name: 'Taxi BCN', length: 4.5, width: 1.8, height: 1.48, wheelbase: 2.7, wheelRadius: 0.33, color: 0x121212, profile: 'taxi' },
 ];
+
+
+/**
+ * Versión fusionada de un coche para el tráfico (pocas llamadas de dibujo): carrocería pintada, cristales,
+ * resto de piezas con colores por vértice, faros, pilotos y 4 ruedas de una malla cada una.
+ * Hijos de root: [carrocería, ruedaFL, ruedaFR, ruedaRL, ruedaRR]; cada rueda tiene un hijo que gira.
+ */
+export function buildMergedCar(s: CarSpec): { root: THREE.Group; paint: THREE.MeshPhysicalMaterial; head: THREE.MeshStandardMaterial; brake: THREE.MeshStandardMaterial } {
+  const v = buildCarModel(s);
+  v.root.updateMatrixWorld(true);
+  const groups = new Map<string, THREE.BufferGeometry[]>();
+  const add = (k: string, g: THREE.BufferGeometry) => { let l = groups.get(k); if (!l) groups.set(k, (l = [])); l.push(g); };
+  const prep = (m: THREE.Mesh, rel: THREE.Matrix4, color?: THREE.Color) => {
+    let g = m.geometry.clone();
+    g = g.index ? g.toNonIndexed() : g;
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.applyMatrix4(rel);
+    if (color) {
+      const c = new Float32Array(g.attributes.position.count * 3);
+      for (let i = 0; i < c.length; i += 3) { c[i] = color.r; c[i + 1] = color.g; c[i + 2] = color.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    }
+    return g;
+  };
+  const inv = new THREE.Matrix4().copy(v.root.matrixWorld).invert();
+  v.body.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const rel = inv.clone().multiply(m.matrixWorld);
+    const mat = m.material as THREE.MeshStandardMaterial;
+    if (mat === v.paint) add('paint', prep(m, rel));
+    else if (mat === v.headMat) add('head', prep(m, rel));
+    else if (mat === v.brakeMat) add('brake', prep(m, rel));
+    else if ((mat as THREE.MeshPhysicalMaterial).transparent) add('glass', prep(m, rel));
+    else add('misc', prep(m, rel, mat.color));
+  });
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const paint = v.paint;
+  const head = v.headMat, brake = v.brakeMat;
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x06080a, metalness: 0.3, roughness: 0.03, transparent: true, opacity: 0.88 });
+  const miscMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.4 });
+  const mats: Record<string, THREE.Material> = { paint, head, brake, glass: glassMat, misc: miscMat };
+  for (const [k, list] of groups) {
+    const g = mergeGeometries(list);
+    if (!g) continue;
+    const mesh = new THREE.Mesh(g, mats[k]);
+    mesh.castShadow = k === 'paint';
+    body.add(mesh);
+  }
+  // ruedas: neumático + llanta + radios en una sola malla con colores por vértice
+  const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 });
+  for (const w of v.wheels) {
+    const spin = w.children[0];
+    const list: THREE.BufferGeometry[] = [];
+    const winv = new THREE.Matrix4().copy(spin.matrixWorld).invert();
+    spin.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      list.push(prep(m, winv.clone().multiply(m.matrixWorld), (m.material as THREE.MeshStandardMaterial).color));
+    });
+    const g = mergeGeometries(list);
+    const wg = new THREE.Group();
+    wg.position.copy(w.position);
+    const sp = new THREE.Group();
+    if (g) sp.add(new THREE.Mesh(g, wheelMat));
+    wg.add(sp);
+    root.add(wg);
+  }
+  return { root, paint, head, brake };
+}

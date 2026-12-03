@@ -64,6 +64,7 @@ export class CharacterModel {
   private actions = new Map<AnimName, THREE.AnimationAction>();
   private current: AnimName | null = null;
   readonly bones = new Map<string, THREE.Bone>();
+  readonly meshes: THREE.SkinnedMesh[] = [];
   /** pose extra (puñetazo, caída) aplicada tras la animación */
   punchT = -1;
   fallT = -1;
@@ -83,6 +84,7 @@ export class CharacterModel {
         m.castShadow = true;
         m.receiveShadow = true;
         m.frustumCulled = false;
+        this.meshes.push(m);
         const src = m.material as THREE.MeshStandardMaterial;
         if (outfit) {
           const isJoints = /Joints/i.test(src.name);
@@ -99,9 +101,17 @@ export class CharacterModel {
     });
     this.root.add(model);
     this.mixer = new THREE.AnimationMixer(model);
-    for (const clip of clipsOverride ?? gltf.animations) {
-      const n = clip.name.toLowerCase() as AnimName;
+    const nodeNames = new Set<string>();
+    model.traverse((o) => nodeNames.add(o.name));
+    for (const clip0 of clipsOverride ?? gltf.animations) {
+      const n = clip0.name.toLowerCase() as AnimName;
       if (n === 'idle' || n === 'walk' || n === 'run') {
+        // quitar pistas de huesos que no existen (p. ej. los ojos en las mallas ligeras)
+        let clip = clip0;
+        if (clip0.tracks.some((t) => !nodeNames.has(t.name.slice(0, t.name.lastIndexOf('.'))))) {
+          clip = clip0.clone();
+          clip.tracks = clip.tracks.filter((t) => nodeNames.has(t.name.slice(0, t.name.lastIndexOf('.'))));
+        }
         const a = this.mixer.clipAction(clip);
         a.play();
         a.setEffectiveWeight(0);
@@ -110,6 +120,8 @@ export class CharacterModel {
     }
     this.play('idle', 0);
   }
+
+  setShadow(on: boolean) { for (const m of this.meshes) m.castShadow = on; }
 
   play(name: AnimName, fade = 0.25, timeScale = 1) {
     const next = this.actions.get(name);

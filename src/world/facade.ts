@@ -154,8 +154,14 @@ export function makeFacadeMaterial(plaster: { map: THREE.Texture; normalMap: THR
               roughOut = 0.6;
               aoMul = 0.9;
             } else {
-              // cristal + habitación detrás
+              // cristal + habitación detrás (de cerca, interior falso; de lejos, versión barata)
               float lit = step(0.62, fHash(vec2(col + seed * 3.0, floorI * 5.3 + 1.0)));
+              if (length(vViewPosition) > 90.0) {
+                vec3 lampF = vec3(1.0, 0.78, 0.5);
+                base = vec3(0.05, 0.055, 0.06);
+                emissOut = lampF * (lit * uNight * 0.55 + 0.01);
+                roughOut = 0.06; metalOut = 0.0;
+              } else {
               vec3 V = normalize(vViewPosition);
               vec3 Nw = normalize(vWorldN);
               vec3 Tw = normalize(cross(vec3(0.0, 1.0, 0.0), Nw));
@@ -172,6 +178,7 @@ export function makeFacadeMaterial(plaster: { map: THREE.Texture; normalMap: THR
               if (mull > 0.5) { base = st == 5 ? vec3(0.2) : vec3(0.45, 0.4, 0.33); emissOut = vec3(0.0); roughOut = 0.5; }
               else { roughOut = 0.04; metalOut = 0.0; }
               if (st == 5) { base = mix(base, vec3(0.1, 0.13, 0.16), 0.6); }
+              }
             }
           }
           // sombra de contacto bajo el balcón

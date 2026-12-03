@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import type RAPIER_T from '@dimforge/rapier3d-compat';
 import { R } from '../core/physics';
 import { CHUNK_SIZE, DM, LAND_Y, chunkKey, type ChunkData, type ZoneManifest } from './constants';
-import { buildBuildings, makeBalconyGeometry } from './buildings';
-import { buildRoads } from './roads';
+import { makeBalconyGeometry } from './buildings';
+import type { ChunkResult, SerGeo } from './chunkWorker';
+import type { SurfaceKey } from './roads';
 import { buildProps, makePropKit, type PropKit } from './props';
 import { CityMaterials } from './materials';
 import type { Preset } from '../core/settings';
@@ -18,6 +19,7 @@ interface LoadedChunk {
   detail: THREE.Group | null;
   collider: RAPIER_T.Collider | null;
   balconies: { mats: Float32Array } | null;
+  roads: THREE.Group;
 }
 
 export class World {
@@ -32,13 +34,15 @@ export class World {
   private chunks = new Map<string, LoadedChunk>();
   private pending = new Set<string>();
   private available = new Set<string>();
-  private dataCache = new Map<string, Promise<ChunkData>>();
   private base = `${import.meta.env.BASE_URL}data/zone1/`;
   /** carreteras de toda la zona para el minimapa y la colocación del jugador */
   roadsForMap: { k: number; w: number; o: number; ln: number; n: string; p: number[] }[] = [];
   signals: number[] = [];
   onOriginShift: ((dx: number, dz: number) => void)[] = [];
   depthTexture!: THREE.DataTexture;
+  private workers: Worker[] = [];
+  private nextWorker = 0;
+  private ready: ChunkResult[] = [];
 
   constructor(scene: THREE.Scene, private physics: RAPIER_T.World, private preset: Preset) {
     this.mats = new CityMaterials();
@@ -63,6 +67,15 @@ export class World {
     this.depthTexture.magFilter = this.depthTexture.minFilter = THREE.LinearFilter;
     this.depthTexture.needsUpdate = true;
     this.buildGroundCollider();
+    const n = Math.min(2, Math.max(1, (navigator.hardwareConcurrency ?? 2) - 1));
+    for (let i = 0; i < n; i++) {
+      const w = new Worker(new URL('./chunkWorker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = (e: MessageEvent<ChunkResult & { error?: string }>) => {
+        if (e.data.error) { console.warn('chunk', e.data.key, e.data.error); this.pending.delete(e.data.key); return; }
+        this.ready.push(e.data);
+      };
+      this.workers.push(w);
+    }
     onProgress(0.2);
   }
 
@@ -126,16 +139,6 @@ export class World {
     this.root.position.set(-this.origin.x, 0, -this.origin.y);
   }
 
-  private fetchChunk(key: string): Promise<ChunkData> {
-    let p = this.dataCache.get(key);
-    if (!p) {
-      const [cx, cz] = key.split(',');
-      p = fetch(`${this.base}chunk_${cx}_${cz}.json`).then((r) => r.json());
-      this.dataCache.set(key, p);
-    }
-    return p;
-  }
-
   /** Carga/descarga chunks alrededor de un punto. `budget` = chunks a construir este frame. */
   update(fx: number, fz: number, budget = 2) {
     const R2 = this.preset.chunkRadius;
@@ -149,21 +152,28 @@ export class World {
       if (d < R2) want.push({ key, d, cx, cz });
     }
     want.sort((a, b) => a.d - b.d);
+    // montar en la escena lo que ya han preparado los hilos (barato: solo crear mallas)
+    const t0 = performance.now();
+    while (this.ready.length && performance.now() - t0 < 4) {
+      const r = this.ready.shift()!;
+      this.pending.delete(r.key);
+      if (!this.chunks.has(r.key)) this.buildChunk(r);
+    }
     let built = 0;
     for (const w of want) {
       if (this.chunks.has(w.key) || this.pending.has(w.key)) continue;
       if (built >= budget) break;
       built++;
       this.pending.add(w.key);
-      this.fetchChunk(w.key).then((data) => {
-        this.pending.delete(w.key);
-        if (!this.chunks.has(w.key)) this.buildChunk(data);
-      });
+      const [cx, cz] = w.key.split(',');
+      const url = new URL(`${this.base}chunk_${cx}_${cz}.json`, location.href).href;
+      this.workers[this.nextWorker++ % this.workers.length].postMessage({ key: w.key, url });
     }
     // descargar lejanos y gestionar el detalle cercano
     for (const ch of this.chunks.values()) {
       const d = Math.hypot((ch.cx + 0.5) * CHUNK_SIZE - fx, (ch.cz + 0.5) * CHUNK_SIZE - fz);
       if (d > R2 + 250) { this.unload(ch); continue; }
+      ch.roads.visible = d < this.preset.roadRadius + 140;
       const det = this.preset.detailRadius + 100;
       if (d < det && !ch.detail) this.buildDetail(ch);
       else if (d > det + 120 && ch.detail) { this.disposeGroup(ch.detail); ch.group.remove(ch.detail); ch.detail = null; }
@@ -176,29 +186,40 @@ export class World {
   get loadedCount() { return this.chunks.size; }
   get pendingCount() { return this.pending.size; }
 
-  private buildChunk(data: ChunkData) {
+  private static deser(s: SerGeo): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(s.attrs)) g.setAttribute(k, new THREE.BufferAttribute(a.array, a.size));
+    if (s.index) g.setIndex(new THREE.BufferAttribute(s.index, 1));
+    g.computeBoundingSphere();
+    return g;
+  }
+
+  private buildChunk(r: ChunkResult) {
+    const data = r.data;
     const key = chunkKey(data.cx, data.cz);
     const group = new THREE.Group();
     group.position.set(data.cx * CHUNK_SIZE, 0, data.cz * CHUNK_SIZE);
     group.add(this.buildTerrain(data.cx, data.cz));
-    if (data.b.length) {
-      const bm = buildBuildings(data.b);
-      const walls = new THREE.Mesh(bm.walls, this.mats.facade);
+    if (r.walls && r.roofs) {
+      const walls = new THREE.Mesh(World.deser(r.walls), this.mats.facade);
       walls.castShadow = walls.receiveShadow = true;
-      const roofs = new THREE.Mesh(bm.roofs, this.mats.roof);
+      const roofs = new THREE.Mesh(World.deser(r.roofs), this.mats.roof);
       roofs.castShadow = roofs.receiveShadow = true;
       group.add(walls, roofs);
-      (group.userData as { bm?: unknown }).bm = { cv: bm.colliderVerts, ci: bm.colliderIdx, balc: bm.balconies };
+      (group.userData as { bm?: unknown }).bm = { cv: r.cv, ci: r.ci, balc: r.balc };
     }
-    for (const [k, geo] of buildRoads(data)) {
-      const m = new THREE.Mesh(geo, this.mats.surfaces.get(k)!);
+    const roads = new THREE.Group();
+    for (const [k, sg] of r.roads) {
+      const geo = World.deser(sg);
+      const m = new THREE.Mesh(geo, this.mats.surfaces.get(k as SurfaceKey)!);
       m.receiveShadow = true;
       m.renderOrder = k === 'marking' ? 1 : 0;
-      group.add(m);
+      roads.add(m);
     }
+    group.add(roads);
     if (data.q.length) group.add(this.buildQuays(data));
     this.root.add(group);
-    this.chunks.set(key, { key, cx: data.cx, cz: data.cz, data, group, detail: null, collider: null, balconies: null });
+    this.chunks.set(key, { key, cx: data.cx, cz: data.cz, data, group, detail: null, collider: null, balconies: null, roads });
   }
 
   private buildTerrain(cx: number, cz: number): THREE.Mesh {
@@ -216,6 +237,22 @@ export class World {
       pos[k * 3] = i * g.res; pos[k * 3 + 1] = h; pos[k * 3 + 2] = j * g.res;
       uv[k * 2] = wx / this.mats.panot.size; uv[k * 2 + 1] = wz / this.mats.panot.size;
       sand[k] = m === 0 || m === 2 ? 1 : 0;
+    }
+    // suelo plano (lo normal en tierra firme): un solo rectángulo en vez de 5.000 triángulos
+    let hmin = Infinity, hmax = -Infinity, smin = 1, smax = 0;
+    for (let k = 0; k < sand.length; k++) { hmin = Math.min(hmin, pos[k * 3 + 1]); hmax = Math.max(hmax, pos[k * 3 + 1]); smin = Math.min(smin, sand[k]); smax = Math.max(smax, sand[k]); }
+    if (hmax - hmin < 0.01 && smin === smax) {
+      const S = CHUNK_SIZE, ps = this.mats.panot.size, ox = cx * S, oz = cz * S;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([0, hmin, 0, S, hmin, 0, 0, hmin, S, S, hmin, S], 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute([ox / ps, oz / ps, (ox + S) / ps, oz / ps, ox / ps, (oz + S) / ps, (ox + S) / ps, (oz + S) / ps], 2));
+      geo.setAttribute('aSand', new THREE.Float32BufferAttribute([smin, smin, smin, smin], 1));
+      geo.setIndex([0, 2, 1, 1, 2, 3]);
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, this.mats.terrain);
+      mesh.receiveShadow = true;
+      return mesh;
     }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
@@ -285,7 +322,7 @@ export class World {
       }
       lampDirs.set(i, dir);
     });
-    det.add(buildProps(this.kit, pts, LAND_Y, lampDirs));
+    det.add(buildProps(this.kit, pts, LAND_Y, lampDirs, this.preset.propShadows));
     const bm = (ch.group.userData as { bm?: { balc: Float32Array } }).bm;
     if (bm && bm.balc.length) {
       const count = bm.balc.length / 16;
@@ -293,7 +330,7 @@ export class World {
       const rail = new THREE.InstancedMesh(this.balconyGeo.rail, this.mats.balconyRail, count);
       slab.instanceMatrix.array.set(bm.balc);
       rail.instanceMatrix.array.set(bm.balc);
-      slab.castShadow = rail.castShadow = true;
+      slab.castShadow = rail.castShadow = this.preset.propShadows;
       slab.receiveShadow = true;
       slab.computeBoundingSphere(); rail.computeBoundingSphere();
       det.add(slab, rail);

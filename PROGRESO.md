@@ -125,6 +125,26 @@ Barrios: Ciutat Vella (Raval, Gòtic, Born), Barceloneta y Port Vell.
 - Radio con emisoras (GDD: "en el primer minuto suena la radio") — Fase de sonido y radio.
 - Medir el rendimiento real en el portátil con `?bench`.
 
+### Optimización tras la primera medida en el portátil objetivo
+Primera prueba `?bench` del usuario (HP OmniBook 3, Intel integrada, Medio, 1536×960): **35,3 FPS de
+media y 19,9 en el 1 % peor**, con 4 ms de lógica. Objetivo de la GDD: 60 FPS y nunca menos de 30.
+Cambios (medidos en la nube con las mismas vistas; el recuento no depende de la máquina):
+- **Llamadas de dibujo: ~1.330 → ~400 por fotograma (−70 %)**: coches del tráfico fusionados en 7 mallas
+  (antes ~30 piezas cada uno), calles detalladas solo en los chunks cercanos (`roadRadius`), radio de
+  ciudad en Medio de 900 a 750 m.
+- **Triángulos: ~3,9 M → ~0,9 M (−76 %)**: peatones y conductores con mallas simplificadas
+  (`tools/simplify-models.ts`: maniquí 49k → 11k, Michelle 28k → 8k), sin sombra a más de 28 m y
+  ocultos a más de 120 m; bombillas de semáforo de 80 a 8 triángulos; suelo plano con un solo rectángulo.
+- **Sombras más baratas en Medio**: balcones, farolas y mobiliario no proyectan sombra (los árboles sí).
+- **Fachadas lejanas** (más de 90 m) sin interior falso.
+- **Bloom a media resolución** en Medio/Bajo.
+- **Sin tirones al moverse**: los chunks se descargan y su geometría se genera en dos hilos en segundo
+  plano (Web Workers, `src/world/chunkWorker.ts`); el hilo principal solo monta las mallas (≤ 4 ms).
+- **Resolución dinámica** (Bajo/Medio/Alto): si el fotograma pasa de 18 ms baja la resolución interna
+  (hasta el 60 %) y la recupera cuando hay margen. Se desactiva con `?sinadaptar`.
+- `?bench` muestra ahora también la resolución final, las llamadas y triángulos medios y el peor
+  fotograma de lógica.
+
 ## Capturas
 `capturas/zona1-parte1/`: salida al atardecer (Pg. de Colom), Raval a mediodía, Barceloneta de noche,
 vista aérea del Port Vell, playa al atardecer y a mediodía.

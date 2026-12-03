@@ -177,7 +177,7 @@ export function mergeGeos(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
 }
 
 /** Crea los InstancedMesh de un chunk a partir de sus puntos (coords locales del chunk, metros). */
-export function buildProps(kit: PropKit, points: Record<string, [number, number][]>, y: number, lampDirs?: Map<number, number>): THREE.Group {
+export function buildProps(kit: PropKit, points: Record<string, [number, number][]>, y: number, lampDirs?: Map<number, number>, allShadows = true): THREE.Group {
   const g = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   for (const [kind, list] of Object.entries(points)) {
@@ -195,7 +195,7 @@ export function buildProps(kit: PropKit, points: Record<string, [number, number]
         m.compose(p, q, s);
         im.setMatrixAt(i, m);
       });
-      im.castShadow = kind !== 'bicing';
+      im.castShadow = kind === 'tree' || kind === 'palm' || (allShadows && kind !== 'bicing');
       im.receiveShadow = true;
       im.computeBoundingSphere();
       g.add(im);
