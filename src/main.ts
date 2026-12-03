@@ -12,9 +12,9 @@ game.load((f, label) => { bar.style.width = `${Math.round(f * 100)}%`; play.text
   .then(() => {
     play.disabled = false;
     play.textContent = 'Jugar';
-    const go = () => { menu.classList.add('hidden'); canvas.requestPointerLock?.(); game.start(); };
+    const go = () => { menu.classList.add('hidden'); canvas.requestPointerLock?.(); void game.audio.start(); game.start(); };
     play.onclick = go;
-    if (new URLSearchParams(location.search).has('auto')) go();
+    if (new URLSearchParams(location.search).has('auto')) { void game.audio.start(); menu.classList.add('hidden'); game.start(); }
     addEventListener('keydown', (e) => { if (e.code === 'Enter' && !menu.classList.contains('hidden')) go(); });
   })
   .catch((e) => { console.error(e); play.textContent = 'Error: ' + (e as Error).message; });

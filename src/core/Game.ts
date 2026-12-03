@@ -20,6 +20,7 @@ import { loadGLTF } from './assets';
 import { Traffic, type Obstacle } from '../world/Traffic';
 import { Pedestrians } from '../world/Pedestrians';
 import { R } from './physics';
+import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
 
 const params = new URLSearchParams(location.search);
@@ -43,6 +44,11 @@ export class Game {
   traffic!: Traffic;
   peds!: Pedestrians;
   private events!: RAPIER_T.EventQueue;
+  audio = new GameAudio();
+  private seaDist = 999;
+  private seaTimer = 0;
+  private vendorTimer = 20;
+  private ambientTimer = 8;
   rig!: CameraRig;
   hud!: Hud;
   sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -131,8 +137,21 @@ export class Game {
     const dens = { bajo: [12, 14], medio: [22, 28], alto: [28, 36], ultra: [30, 40] }[this.preset.name];
     this.traffic = new Traffic(this.world, this.physics, dens[0]);
     this.peds = new Pedestrians(this.world, xbot, dens[1]);
-    this.player.onPunch = (x, z, dx, dz) => { if (this.peds.punch(x, z, dx, dz)) this.input.rumble(0.4, 0.2, 120); };
-    this.peds.onKnocked = (_p, byCar) => { if (byCar) { this.rig.addShake(0.25); this.input.rumble(0.6, 0.3, 160); } };
+    const rpos = (x: number, z: number, y = LAND_Y + 1.6) => this.world.toRender(x, z, new THREE.Vector3(), y);
+    this.player.onPunch = (x, z, dx, dz) => {
+      const hit = this.peds.punch(x, z, dx, dz);
+      if (!hit) return;
+      this.input.rumble(0.4, 0.2, 120);
+      this.audio.punch(rpos(hit.x, hit.z));
+      if (Math.random() < 0.35) setTimeout(() => this.audio.say('izan_golpe', null, { force: true }), 400);
+    };
+    this.peds.onKnocked = (p, byCar) => {
+      if (byCar) { this.rig.addShake(0.25); this.input.rumble(0.6, 0.3, 160); this.audio.impact(rpos(p.x, p.z, LAND_Y + 0.8), 0.35); }
+      const g = p.tourist ? (byCar ? 'turista_atropello' : 'turista_golpe') : byCar ? 'atropello' : 'golpe';
+      setTimeout(() => this.audio.say(g, rpos(p.x, p.z), { voz: p.voz, force: true }), byCar ? 500 : 250);
+    };
+    this.peds.onScared = (p) => { if (Math.random() < 0.3) this.audio.say(p.tourist ? 'turista_susto' : 'susto', rpos(p.x, p.z), { voz: p.voz }); };
+    this.traffic.onHonk = (c) => this.audio.horn(rpos(c.x, c.z, LAND_Y + 0.8), 0.3 + Math.random() * 0.4, 0.9 + Math.random() * 0.25);
 
     // precargar los chunks cercanos antes de dejar jugar
     const focus = this.rig.free ? this.rig.free.pos : this.player.position;
@@ -157,7 +176,8 @@ export class Game {
     this.running = true;
     this.last = performance.now();
     document.getElementById('hud')!.classList.add('on');
-    setTimeout(() => { this.hud.notify('Dani', 'Lo siento, bro.'); this.input.rumble(0.3, 0.6, 400); }, 2500);
+    this.audio.onSubtitle = (who, text, ms) => this.hud.subtitle(who, text, ms);
+    setTimeout(() => { this.hud.notify('Dani', 'Lo siento, bro.'); this.input.rumble(0.3, 0.6, 400); this.audio.buzz(); }, 2500);
     requestAnimationFrame(this.frame);
   }
 
@@ -215,7 +235,9 @@ export class Game {
       const car = new Car(this.physics, spec, x, LAND_Y + 0.3, z, yaw);
       this.world.root.add(car.visual.root);
       const lx = Math.cos(yaw), lz = -Math.sin(yaw);
-      this.peds.ejectDriver(x + lx * 1.6, z + lz * 1.6, p.x, p.z);
+      const drv = this.peds.ejectDriver(x + lx * 1.6, z + lz * 1.6, p.x, p.z);
+      if (drv) this.audio.say('robo_coche', this.world.toRender(drv.x, drv.z, new THREE.Vector3(), LAND_Y + 1.6), { voz: drv.voz === 'turista' ? 'hombre' : drv.voz, force: true });
+      setTimeout(() => this.audio.say('izan_robo', null, { force: true }), 2600);
       this.enterCar(car);
       this.hud.notify('Calle', 'Coche robado: ' + spec.name, 2500);
     }
@@ -276,7 +298,12 @@ export class Game {
     this.events.drainContactForceEvents((e) => {
       if (e.totalForceMagnitude() < 25000) return;
       const n = this.traffic.byCollider(e.collider1()) ?? this.traffic.byCollider(e.collider2());
-      if (n) this.traffic.crash(n);
+      if (n && !n.dynamic) {
+        this.traffic.crash(n);
+        const rp = this.world.toRender(n.x, n.z, new THREE.Vector3(), LAND_Y + 1);
+        this.audio.impact(rp, Math.min(1, e.totalForceMagnitude() / 120000));
+        setTimeout(() => { this.audio.horn(rp, 0.8); this.audio.say('conductor', rp, { force: true }); }, 700);
+      }
     });
     const carSpeed = this.car ? Math.abs(this.car.speed) : 0;
     const kmh = carSpeed * 3.6;
@@ -285,7 +312,8 @@ export class Game {
     this.peds.update(dt, focus.x, focus.z, this.car && cv ? { x: this.car.position.x, z: this.car.position.z, vx: cv.x, vz: cv.z, speed: carSpeed } : null);
     if (this.car) {
       if (!slow) this.special = Math.min(1, this.special + dtReal * (kmh > 80 ? 0.012 : 0) + (inp.actions.handbrake && kmh > 40 ? dtReal * 0.03 : 0));
-      if (this.car.lastImpact > 0.1) { this.rig.addShake(this.car.lastImpact); inp.rumble(this.car.lastImpact, this.car.lastImpact, 200); }
+      if (this.car.lastImpact > 0.1) { this.rig.addShake(this.car.lastImpact); inp.rumble(this.car.lastImpact, this.car.lastImpact, 200); this.audio.impact(null, this.car.lastImpact); }
+      if (inp.consume('horn')) this.audio.horn(null, 0.5);
       if (this.car.position.y < -2) { const r = this.world.nearestRoad(this.car.position.x, this.car.position.z); if (r) this.car.reset(r.x, LAND_Y + 1, r.z, r.heading); }
     } else if (this.player.position.y < -3) {
       const r = this.world.nearestRoad(this.player.position.x, this.player.position.z);
@@ -321,6 +349,34 @@ export class Game {
       info: this.hud.dev ? `${this.preset.name} · lógica ${this.cpuMs.toFixed(1)} ms · chunks ${this.world.loadedCount} · tráfico ${this.traffic.cars.length} · peatones ${this.peds.peds.length} · x ${focus.x.toFixed(0)} z ${focus.z.toFixed(0)}` : undefined,
     });
     this.hud.minimap.draw(focus.x, focus.z, this.rig.yaw, yaw);
+    // sonido
+    this.seaTimer -= dtReal;
+    if (this.seaTimer <= 0) { this.seaTimer = 0.5; this.seaDist = this.world.seaDistance(focus.x, focus.z); }
+    let slip = 0;
+    if (this.car && cv) {
+      const f = this.car.forward(new THREE.Vector3());
+      const lat = Math.abs(cv.x * f.z - cv.z * f.x);
+      slip = THREE.MathUtils.clamp((lat - 2.5) / 6, 0, 1) + (inp.actions.handbrake && kmh > 25 ? 0.5 : 0);
+    }
+    let nearTraffic = 0;
+    for (const n of this.traffic.cars) if ((n.x - focus.x) ** 2 + (n.z - focus.z) ** 2 < 6400) nearTraffic++;
+    this.audio.update(dtReal, {
+      camPos: this.camera.position, camFwd: this.camera.getWorldDirection(new THREE.Vector3()),
+      car: this.car ? { kmh, throttle: inp.actions.throttle, slip } : null,
+      walking: this.car ? 0 : this.player.speed, traffic: nearTraffic, seaDist: this.seaDist,
+      night: atmo.uNight.value, slowmo: 1 - (this.timeScale - 0.4) / 0.6,
+    });
+    // voces de ambiente: turistas cerca y vendedores en la playa
+    this.ambientTimer -= dtReal; this.vendorTimer -= dtReal;
+    if (!this.car && this.ambientTimer <= 0) {
+      this.ambientTimer = 12 + Math.random() * 10;
+      const t = this.peds.peds.find((q) => q.tourist && q.state === 'walk' && (q.x - focus.x) ** 2 + (q.z - focus.z) ** 2 < 36);
+      if (t) this.audio.say('turista_ambiente', this.world.toRender(t.x, t.z, new THREE.Vector3(), LAND_Y + 1.6));
+    }
+    if (this.vendorTimer <= 0) {
+      this.vendorTimer = 25 + Math.random() * 20;
+      if (this.world.surfaceAt(focus.x, focus.z) === 2 || this.seaDist < 60 && atmo.uNight.value < 0.5) this.audio.say('vendedor', this.world.toRender(focus.x + 6, focus.z + 4, new THREE.Vector3(), LAND_Y + 1.6), { who: 'Vendedor' });
+    }
     this.cpuMs = this.cpuMs * 0.9 + (performance.now() - tStart) * 0.1; // lógica (sin el render)
     this.renderer.render(dtReal);
     inp.endFrame();

@@ -18,6 +18,7 @@ export class Ped {
   state: 'walk' | 'flee' | 'down' = 'walk';
   t = 0; fleeX = 0; fleeZ = 0;
   frame = 0;
+  voz: string = 'hombre';
   constructor(readonly model: CharacterModel, readonly tourist: boolean, readonly stick: THREE.Object3D | null) {}
 }
 
@@ -28,6 +29,7 @@ export class Pedestrians {
   readonly group = new THREE.Group();
   /** aviso al juego cuando alguien sale volando (para REP, policía, sonidos…) */
   onKnocked: ((p: Ped, byCar: boolean) => void) | null = null;
+  onScared: ((p: Ped) => void) | null = null;
 
   constructor(world: World, private gltf: GLTF, public max: number) {
     this.graph = new RoadGraph(world.roadsForMap, (k) => k <= RoadKind.Residential || k === RoadKind.Living || k === RoadKind.Pedestrian || k === RoadKind.Footway, true);
@@ -72,6 +74,7 @@ export class Pedestrians {
       p.lane = lane; p.pts = pts; p.len = e.len; p.s = s; p.offset = offset;
       p.baseSpeed = p.speed = near ? near.baseSpeed : tourist ? 0.9 + Math.random() * 0.3 : 1.15 + Math.random() * 0.45;
       p.x = tmp.x; p.z = tmp.z; p.yaw = Math.atan2(tmp.dx, tmp.dz);
+      p.voz = tourist ? 'turista' : ['hombre', 'hombre2', 'mujer', 'mayor'][Math.floor(Math.random() * 4)];
       p.model.fallT = -1;
       p.model.root.visible = true;
       this.group.add(p.model.root);
@@ -165,6 +168,7 @@ export class Pedestrians {
     if (p.state === 'down') return;
     p.state = 'flee'; p.t = 0;
     p.fleeX = p.x - fromX; p.fleeZ = p.z - fromZ;
+    this.onScared?.(p);
   }
 
   knock(p: Ped, vx: number, vz: number, byCar: boolean) {
@@ -182,23 +186,24 @@ export class Pedestrians {
   }
 
   /** Puñetazo de Izan: golpea a quien esté delante. */
-  punch(x: number, z: number, dx: number, dz: number): boolean {
+  punch(x: number, z: number, dx: number, dz: number): Ped | null {
     for (const p of this.peds) {
       const rx = p.x - x, rz = p.z - z;
       const ahead = rx * dx + rz * dz, lat = Math.abs(rx * dz - rz * dx);
-      if (ahead > 0.2 && ahead < 1.5 && lat < 0.8) { this.knock(p, dx, dz, false); return true; }
+      if (ahead > 0.2 && ahead < 1.5 && lat < 0.8) { this.knock(p, dx, dz, false); return p; }
     }
-    return false;
+    return null;
   }
 
   /** Obstáculos para que los coches frenen. */
   obstacles(out: { x: number; z: number; r: number }[]) { for (const p of this.peds) out.push({ x: p.x, z: p.z, r: 0.4 }); }
 
   /** Un peatón sale del coche robado y huye. */
-  ejectDriver(x: number, z: number, fromX: number, fromZ: number) {
+  ejectDriver(x: number, z: number, fromX: number, fromZ: number): Ped | null {
     const p = this.spawn(x, z, 0, 40);
-    if (!p) return;
+    if (!p) return null;
     p.x = x; p.z = z;
     this.scare(p, fromX, fromZ);
+    return p;
   }
 }

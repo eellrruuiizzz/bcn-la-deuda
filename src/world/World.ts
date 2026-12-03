@@ -76,6 +76,27 @@ export class World {
     return (h(i, j) * (1 - tx) + h(i + 1, j) * tx) * (1 - tz) + (h(i, j + 1) * (1 - tx) + h(i + 1, j + 1) * tx) * tz;
   }
 
+  /** Distancia aproximada al mar (m), muestreando la rejilla en anillos. */
+  seaDistance(x: number, z: number): number {
+    const g = this.manifest.grid;
+    for (let r = 0; r <= 200; r += 20) {
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const i = Math.round((x + Math.cos(a) * r - g.x0) / g.res), j = Math.round((z + Math.sin(a) * r - g.z0) / g.res);
+        if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) continue;
+        if (this.mask[j * g.nx + i] === 0) return r;
+      }
+    }
+    return 999;
+  }
+
+  surfaceAt(x: number, z: number): number {
+    const g = this.manifest.grid;
+    const i = Math.round((x - g.x0) / g.res), j = Math.round((z - g.z0) / g.res);
+    if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return 1;
+    return this.mask[j * g.nx + i];
+  }
+
   private buildGroundCollider() {
     const g = this.manifest.grid;
     const nrows = g.nz - 1, ncols = g.nx - 1;

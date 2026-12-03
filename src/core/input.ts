@@ -13,7 +13,7 @@ export interface Actions {
 // Índices del mapeo estándar de un DualShock 4
 export const PS = { cross: 0, circle: 1, square: 2, triangle: 3, L1: 4, R1: 5, L2: 6, R2: 7, share: 8, options: 9, L3: 10, R3: 11, up: 12, down: 13, left: 14, right: 15, ps: 16, touchpad: 17 } as const;
 
-type Edge = 'camera' | 'cinematic' | 'enterExit' | 'special' | 'pause' | 'phone' | 'radioNext' | 'lights' | 'reset' | 'debug' | 'jump' | 'punch';
+type Edge = 'camera' | 'cinematic' | 'enterExit' | 'special' | 'pause' | 'phone' | 'radioNext' | 'lights' | 'reset' | 'debug' | 'jump' | 'punch' | 'horn';
 
 export class Input {
   readonly keys = new Set<string>();
@@ -31,7 +31,7 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.keys.add(e.code);
-      const map: Record<string, Edge> = { KeyV: 'camera', KeyF: 'enterExit', KeyM: 'phone', Escape: 'pause', KeyR: 'reset', KeyL: 'lights', Period: 'radioNext', F3: 'debug', Space: 'jump' };
+      const map: Record<string, Edge> = { KeyV: 'camera', KeyF: 'enterExit', KeyM: 'phone', Escape: 'pause', KeyR: 'reset', KeyL: 'lights', Period: 'radioNext', F3: 'debug', Space: 'jump', KeyH: 'horn' };
       if (map[e.code]) this.pressed.add(map[e.code]);
       if (e.code === 'KeyQ' && this.keys.has('KeyE') || e.code === 'KeyE' && this.keys.has('KeyQ')) this.pressed.add('special');
       if (e.code === 'F3') e.preventDefault();
@@ -74,7 +74,7 @@ export class Input {
       handbrake ||= b(PS.cross);
       sprint ||= b(PS.cross);
       if (edge(PS.square)) this.pressed.add('jump');
-      if (edge(PS.circle)) this.pressed.add('punch');
+      if (edge(PS.circle)) { this.pressed.add('punch'); this.pressed.add('horn'); }
       nitro ||= b(PS.L1);
       lookBack ||= b(PS.square);
       horn ||= b(PS.circle);

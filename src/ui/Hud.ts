@@ -10,6 +10,8 @@ export class Hud {
   private fps: HTMLElement;
   private special: HTMLElement;
   private toast: HTMLElement;
+  private sub: HTMLElement;
+  private subTimer = 0;
   private shownMoney = 0;
   private fpsAcc = 0; private fpsN = 0;
   dev = import.meta.env.DEV || new URLSearchParams(location.search).has('dev');
@@ -20,6 +22,7 @@ export class Hud {
       <div class="hud-bl"><div class="special"><div></div></div></div>
       <div class="hud-br"><div class="speed"><b>0</b><span>km/h</span></div></div>
       <div class="toast"></div>
+      <div class="subtitle"></div>
       <div class="fps"></div>`;
     this.minimap = new Minimap(world);
     root.querySelector('.hud-bl')!.prepend(this.minimap.el);
@@ -29,6 +32,7 @@ export class Hud {
     this.fps = root.querySelector('.fps')!;
     this.special = root.querySelector('.special div')!;
     this.toast = root.querySelector('.toast')!;
+    this.sub = root.querySelector('.subtitle')!;
     if (!this.dev) this.fps.style.display = 'none';
   }
 
@@ -43,6 +47,13 @@ export class Hud {
     this.special.parentElement!.classList.toggle('active', s.specialActive);
     this.fpsAcc += rawDt; this.fpsN++;
     if (this.fpsAcc > 0.5) { this.fps.textContent = `${Math.round(this.fpsN / this.fpsAcc)} FPS${s.info ? ' · ' + s.info : ''}`; this.fpsAcc = 0; this.fpsN = 0; }
+  }
+
+  subtitle(who: string, text: string, ms: number) {
+    this.sub.innerHTML = who ? `<b>${who}:</b> ${text}` : text;
+    this.sub.classList.add('show');
+    clearTimeout(this.subTimer);
+    this.subTimer = window.setTimeout(() => this.sub.classList.remove('show'), ms);
   }
 
   notify(title: string, text: string, ms = 5000) {

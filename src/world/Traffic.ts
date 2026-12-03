@@ -40,6 +40,7 @@ export class Traffic {
   private time = 0;
   readonly group = new THREE.Group();
   max: number;
+  onHonk: ((c: NpcCar) => void) | null = null;
 
   constructor(world: World, private physics: RAPIER_T.World, maxCars: number) {
     this.max = maxCars;
@@ -236,7 +237,7 @@ export class Traffic {
       for (const o of this.cars) if (o !== c) consider(o.x, o.z, 1);
       for (const o of obstacles) consider(o.x, o.z, o.r);
       if (gap < Infinity) vmax = Math.min(vmax, Math.sqrt(Math.max(0, 2 * 6 * Math.max(0, gap - 1))));
-      if (gap < 3 && c.honk <= 0 && Math.random() < 0.004) c.honk = 0.6;
+      if (gap < 3 && c.speed < 1 && c.honk <= 0 && Math.random() < 0.004) { c.honk = 4; this.onHonk?.(c); }
       c.honk -= dt;
       const acc = vmax > c.speed ? 2.6 : 7;
       c.speed += Math.max(-acc * dt, Math.min(acc * dt, vmax - c.speed));
