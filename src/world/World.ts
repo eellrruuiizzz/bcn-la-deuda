@@ -35,7 +35,8 @@ export class World {
   private dataCache = new Map<string, Promise<ChunkData>>();
   private base = `${import.meta.env.BASE_URL}data/zone1/`;
   /** carreteras de toda la zona para el minimapa y la colocación del jugador */
-  roadsForMap: { k: number; w: number; p: number[] }[] = [];
+  roadsForMap: { k: number; w: number; o: number; ln: number; n: string; p: number[] }[] = [];
+  signals: number[] = [];
   onOriginShift: ((dx: number, dz: number) => void)[] = [];
   depthTexture!: THREE.DataTexture;
 
@@ -54,6 +55,7 @@ export class World {
     this.mask = buf.subarray(g.nx * g.nz);
     const mini = await (await fetch(this.base + this.manifest.minimap)).json();
     this.roadsForMap = mini.roads;
+    this.signals = mini.signals ?? [];
     // textura de profundidad para el agua
     const tex = new Uint8Array(g.nx * g.nz * 4);
     for (let i = 0; i < g.nx * g.nz; i++) { tex[i * 4] = this.heights[i] + 128; tex[i * 4 + 1] = this.mask[i] * 80; tex[i * 4 + 3] = 255; }
@@ -303,8 +305,8 @@ export class World {
   }
 
   /** Punto de calle más cercano y su dirección (para colocar coches). */
-  nearestRoad(x: number, z: number): { x: number; z: number; heading: number } | null {
-    let best = Infinity, res: { x: number; z: number; heading: number } | null = null;
+  nearestRoad(x: number, z: number): { x: number; z: number; heading: number; w: number } | null {
+    let best = Infinity, res: { x: number; z: number; heading: number; w: number } | null = null;
     for (const r of this.roadsForMap) {
       if (r.k > 4) continue;
       for (let i = 0; i + 3 < r.p.length; i += 2) {
@@ -312,7 +314,7 @@ export class World {
         const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
         const t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1);
         const px = ax + dx * t, pz = az + dz * t, d = (px - x) ** 2 + (pz - z) ** 2;
-        if (d < best) { best = d; res = { x: px, z: pz, heading: Math.atan2(dx, dz) }; }
+        if (d < best) { best = d; res = { x: px, z: pz, heading: Math.atan2(dx, dz), w: r.w }; }
       }
     }
     return res;

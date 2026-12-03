@@ -809,8 +809,13 @@ for (let i = 0; i < nx * nz; i++) { gridBuf.writeInt8(heights[i], i); gridBuf.wr
 writeFileSync(join(ZONE.out, 'grid.bin'), gridBuf);
 
 // minimapa: calles simplificadas de toda la zona en metros absolutos
-const mini = roads.filter((r) => r.br !== -1 && r.kind <= RoadKind.Pedestrian).map((r) => ({ k: r.kind, w: Math.round(r.w * 10) / 10, p: r.pts.flatMap((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) }));
-writeFileSync(join(ZONE.out, 'minimap.json'), JSON.stringify({ roads: mini }));
+// red de calles de toda la zona (minimapa, tráfico y peatones), en metros absolutos
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const mini = roads.filter((r) => r.br !== -1 && r.kind <= RoadKind.Footway).map((r) => ({
+  k: r.kind, w: r1(r.w), o: r.oneway, ln: r.lanes, n: r.name, p: r.pts.flatMap((p) => [r1(p[0]), r1(p[1])]),
+}));
+const signals = pts.signal.flatMap((p) => [r1(p[0]), r1(p[1])]);
+writeFileSync(join(ZONE.out, 'minimap.json'), JSON.stringify({ roads: mini, signals }));
 
 const spawnP = project(ZONE.spawn.lat, ZONE.spawn.lon);
 const manifest: ZoneManifest = {

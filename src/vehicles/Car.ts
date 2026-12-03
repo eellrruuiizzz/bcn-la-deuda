@@ -83,11 +83,12 @@ export class Car {
       c.setWheelBrake(i, brake * (i < 2 ? 0.6 : 0.4));
     }
     if (handbrake) { c.setWheelBrake(2, 30); c.setWheelBrake(3, 30); }
+    if (!a) for (let i = 0; i < 4; i++) c.setWheelBrake(i, 40); // aparcado: freno de mano
     // agarre: el freno de mano suelta el eje trasero para derrapar
     const rearGrip = handbrake ? 0.55 : 1.35;
     for (let i = 0; i < 4; i++) c.setWheelFrictionSlip(i, (i < 2 ? 1.55 : rearGrip) * this.grip);
     // frenado de motor suave
-    if (throttle < 0.02 && brakeIn < 0.02 && !handbrake) for (let i = 0; i < 4; i++) c.setWheelBrake(i, 1.2);
+    if (a && throttle < 0.02 && brakeIn < 0.02 && !handbrake) for (let i = 0; i < 4; i++) c.setWheelBrake(i, 1.2);
     this.braking = brakeIn > 0.05 && fwd > 0.5 || handbrake;
     c.updateVehicle(dt);
     this.speed = c.currentVehicleSpeed();

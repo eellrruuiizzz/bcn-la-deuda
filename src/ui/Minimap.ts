@@ -33,7 +33,7 @@ export class Minimap {
     b.imageSmoothingEnabled = true;
     b.drawImage(tmp, 0, 0, W, H);
     b.lineCap = b.lineJoin = 'round';
-    const sorted = [...world.roadsForMap].sort((a, c) => c.k - a.k);
+    const sorted = world.roadsForMap.filter((r) => r.k <= 7).sort((a, c) => c.k - a.k);
     for (const r of sorted) {
       b.strokeStyle = r.k <= 1 ? '#c9c4b4' : r.k <= 4 ? '#9a9d9f' : r.k === 7 ? '#77706a' : '#86898b';
       b.lineWidth = Math.max(1, r.w * SCALE * (r.k <= 4 ? 1.1 : 0.7));

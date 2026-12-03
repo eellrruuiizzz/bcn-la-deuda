@@ -29,4 +29,9 @@ usa `world.toRender()` para pasar a coordenadas de render.
 ## Parámetros de URL útiles (desarrollo y capturas)
 `?auto` entra directo · `&dev` muestra FPS · `&preset=bajo|medio|alto|ultra` · `&hora=17.5`
 (congela la hora; solo para pruebas, en el juego no hay ajuste de hora) · `&x=…&z=…&h=…` posición
-y rumbo · `&cam=free&y=…&yaw=…&pitch=…` cámara libre.
+y rumbo · `&coche` empieza conduciendo · `&cam=free&y=…&yaw=…&pitch=…` cámara libre ·
+`&paso=fijo` cada fotograma avanza 1/30 s (pruebas en la nube, que va a ~2 FPS sin GPU).
+
+## Pruebas
+`node tools/tests/play-test.mjs` (jugable automática) · `npx tsx tools/tests/car-sim.ts` (física del coche).
+`window.__game` da acceso al juego desde Playwright.

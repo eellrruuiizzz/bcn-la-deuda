@@ -106,7 +106,7 @@ export function buildCarModel(s: CarSpec): CarVisual {
     for (const sx of [-1, 1]) {
       const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, len, w), paint);
       p.position.set(sx * (cabW / 2 - 0.0), (y0 + y1) / 2, (z0 + z1) / 2);
-      p.rotation.x = -Math.atan2(z1 - z0, y1 - y0);
+      p.rotation.x = Math.atan2(z1 - z0, y1 - y0);
       body.add(p);
     }
   };

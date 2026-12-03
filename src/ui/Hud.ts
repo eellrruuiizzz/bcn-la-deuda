@@ -32,15 +32,16 @@ export class Hud {
     if (!this.dev) this.fps.style.display = 'none';
   }
 
-  update(dt: number, s: { money: number; clock: string; kmh: number; special: number; specialActive: boolean; info?: string }) {
+  update(dt: number, rawDt: number, s: { money: number; clock: string; kmh: number; special: number; specialActive: boolean; inCar?: boolean; info?: string }) {
     this.shownMoney += (s.money - this.shownMoney) * Math.min(1, dt * 6);
     if (Math.abs(s.money - this.shownMoney) < 1) this.shownMoney = s.money;
     this.money.textContent = '€' + Math.round(this.shownMoney).toLocaleString('es-ES');
     this.clock.textContent = s.clock;
     this.speed.textContent = String(Math.round(s.kmh));
+    this.speed.parentElement!.style.display = s.inCar === false ? 'none' : '';
     this.special.style.width = `${Math.round(s.special * 100)}%`;
     this.special.parentElement!.classList.toggle('active', s.specialActive);
-    this.fpsAcc += dt; this.fpsN++;
+    this.fpsAcc += rawDt; this.fpsN++;
     if (this.fpsAcc > 0.5) { this.fps.textContent = `${Math.round(this.fpsN / this.fpsAcc)} FPS${s.info ? ' · ' + s.info : ''}`; this.fpsAcc = 0; this.fpsN = 0; }
   }
 

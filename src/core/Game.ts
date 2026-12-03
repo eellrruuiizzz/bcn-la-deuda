@@ -15,6 +15,11 @@ import { LAND_Y } from '../world/constants';
 import { Car } from '../vehicles/Car';
 import { CAR_SPECS } from '../vehicles/CarModel';
 import { CameraRig } from '../player/CameraRig';
+import { Player } from '../player/Player';
+import { loadGLTF } from './assets';
+import { Traffic, type Obstacle } from '../world/Traffic';
+import { Pedestrians } from '../world/Pedestrians';
+import { R } from './physics';
 import { Hud } from '../ui/Hud';
 
 const params = new URLSearchParams(location.search);
@@ -30,7 +35,14 @@ export class Game {
   world!: World;
   sky = new Sky();
   water!: Water;
-  car!: Car;
+  /** coche que conduce Izan (null = a pie) */
+  car: Car | null = null;
+  /** coches con física (el actual y los aparcados por el jugador) */
+  cars: Car[] = [];
+  player!: Player;
+  traffic!: Traffic;
+  peds!: Pedestrians;
+  private events!: RAPIER_T.EventQueue;
   rig!: CameraRig;
   hud!: Hud;
   sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -49,6 +61,8 @@ export class Game {
   specialTime = 0;
   timeScale = 1;
   frozenTime = params.has('hora');
+  rawDt = 0;
+  simTime = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.input = new Input(canvas);
@@ -89,22 +103,39 @@ export class Game {
     this.water = new Water(this.world.depthTexture, new THREE.Vector2(), new THREE.Vector2((g.nx - 1) * g.res, (g.nz - 1) * g.res), this.preset.waterDetail);
     this.scene.add(this.water.mesh);
 
-    // coche inicial en la calle más cercana al punto de salida
+    // salida: Izan a pie en la acera, con un coche aparcado al lado para robar (GDD: primer minuto)
     const sp = this.world.manifest.spawn;
     const sx = params.has('x') ? Number(params.get('x')) : sp.x, sz = params.has('z') ? Number(params.get('z')) : sp.z;
-    const road = this.world.nearestRoad(sx, sz) ?? { x: sx, z: sz, heading: 0 };
+    const road = this.world.nearestRoad(sx, sz) ?? { x: sx, z: sz, heading: 0, w: 7 };
     this.world.setOrigin(road.x, road.z);
-    this.car = new Car(this.physics, CAR_SPECS[2], road.x, LAND_Y + 1, road.z, params.has('h') ? Number(params.get('h')) * Math.PI / 180 : road.heading);
-    this.world.root.add(this.car.visual.root);
-    this.car.visual.root.position.set(0, -1000, 0);
+    const hd = params.has('h') ? Number(params.get('h')) * Math.PI / 180 : road.heading;
+    const rx = -Math.cos(hd), rz = Math.sin(hd); // derecha del sentido de la calle
+    const xbot = await loadGLTF('Xbot.glb');
+    const footStart = !params.has('coche');
+    // Izan en la acera; el coche aparcado junto al bordillo (según el ancho real de la calle)
+    const sideP = road.w / 2 + (road.w >= 7 ? 2.0 : 0.7), sideC = Math.max(0, road.w / 2 - 1.0);
+    this.player = new Player(this.physics, xbot, road.x + rx * sideP, LAND_Y, road.z + rz * sideP);
+    this.player.heading = hd;
+    this.world.root.add(this.player.model.root);
+    const parked = new Car(this.physics, CAR_SPECS[2], road.x + rx * sideC + Math.sin(hd) * 4, LAND_Y + 0.6, road.z + rz * sideC + Math.cos(hd) * 4, hd);
+    this.cars.push(parked);
+    this.world.root.add(parked.visual.root);
+    if (!footStart) this.enterCar(parked);
     this.scene.add(this.headlight, this.headlight.target);
     this.rig = new CameraRig(this.camera, this.physics);
+    this.rig.footYaw = hd + 0.6;
     if (params.get('cam') === 'free') {
       this.rig.free = { pos: new THREE.Vector3(sx, Number(params.get('y') ?? 6), sz), yaw: Number(params.get('yaw') ?? 0) * Math.PI / 180, pitch: Number(params.get('pitch') ?? 0) * Math.PI / 180 };
     }
+    this.events = new R.EventQueue(true);
+    const dens = { bajo: [12, 14], medio: [22, 28], alto: [28, 36], ultra: [30, 40] }[this.preset.name];
+    this.traffic = new Traffic(this.world, this.physics, dens[0]);
+    this.peds = new Pedestrians(this.world, xbot, dens[1]);
+    this.player.onPunch = (x, z, dx, dz) => { if (this.peds.punch(x, z, dx, dz)) this.input.rumble(0.4, 0.2, 120); };
+    this.peds.onKnocked = (_p, byCar) => { if (byCar) { this.rig.addShake(0.25); this.input.rumble(0.6, 0.3, 160); } };
 
     // precargar los chunks cercanos antes de dejar jugar
-    const focus = this.rig.free ? this.rig.free.pos : this.car.position.set(road.x, LAND_Y, road.z);
+    const focus = this.rig.free ? this.rig.free.pos : this.player.position;
     const t0 = performance.now();
     while (performance.now() - t0 < 25000) {
       this.world.update(focus.x, focus.z, 6);
@@ -133,17 +164,75 @@ export class Game {
   private frame = (now: number) => {
     if (!this.running) return;
     requestAnimationFrame(this.frame);
-    const dtReal = Math.min((now - this.last) / 1000, 0.05);
+    const raw = Math.max(0, (now - this.last) / 1000);
     this.last = now;
-    this.step(dtReal);
+    this.rawDt = raw;
+    // ?paso=fijo: cada fotograma avanza 1/30 s (pruebas automáticas en máquinas lentas)
+    this.step(params.get('paso') === 'fijo' ? 1 / 30 : Math.min(raw, 0.05));
   };
 
+  /** Subir a un coche (propio/aparcado). */
+  enterCar(c: Car) {
+    this.car = c;
+    this.player.setInVehicle(true);
+    if (!this.cars.includes(c)) this.cars.push(c);
+    this.input.rumble(0.2, 0.4, 120);
+  }
+
+  exitCar() {
+    const c = this.car!;
+    if (Math.abs(c.speed) > 6) return;
+    const f = c.forward(new THREE.Vector3());
+    // sale por la puerta del conductor (lado izquierdo)
+    const lx = f.z, lz = -f.x;
+    this.player.teleport(c.position.x + lx * 1.5, LAND_Y + 0.05, c.position.z + lz * 1.5, Math.atan2(f.x, f.z));
+    this.player.setInVehicle(false);
+    this.rig.footYaw = Math.atan2(f.x, f.z);
+    this.car = null;
+    // limitar coches aparcados con física
+    while (this.cars.length > 4) {
+      const old = this.cars.shift()!;
+      this.physics.removeRigidBody(old.body);
+      old.visual.root.removeFromParent();
+    }
+  }
+
+  /** △ / F: subir, bajar o robar el coche más cercano. */
+  private tryEnterExit() {
+    if (this.car) { this.exitCar(); return; }
+    const p = this.player.position;
+    let best: Car | null = null, bd = 4.2 ** 2;
+    for (const c of this.cars) { const d = (c.position.x - p.x) ** 2 + (c.position.z - p.z) ** 2; if (d < bd) { bd = d; best = c; } }
+    let npc = null;
+    for (const n of this.traffic.cars) { const d = (n.x - p.x) ** 2 + (n.z - p.z) ** 2; if (d < bd) { bd = d; npc = n; best = null; } }
+    if (best) { this.enterCar(best); return; }
+    if (npc) {
+      // robar: sacar al conductor y quedarse el coche
+      const yaw = npc.dynamic ? new THREE.Euler().setFromQuaternion(npc.root.quaternion, 'YXZ').y : npc.yaw;
+      const spec = { ...npc.spec, color: npc.color };
+      const x = npc.x, z = npc.z;
+      this.traffic.remove(npc);
+      const car = new Car(this.physics, spec, x, LAND_Y + 0.3, z, yaw);
+      this.world.root.add(car.visual.root);
+      const lx = Math.cos(yaw), lz = -Math.sin(yaw);
+      this.peds.ejectDriver(x + lx * 1.6, z + lz * 1.6, p.x, p.z);
+      this.enterCar(car);
+      this.hud.notify('Calle', 'Coche robado: ' + spec.name, 2500);
+    }
+  }
+
+  cpuMs = 0;
   step(dtReal: number) {
+    const tStart = performance.now();
     const inp = this.input;
     inp.poll(dtReal);
-    if (inp.consume('camera')) this.rig.cycle();
-    if (inp.consume('reset')) { const r = this.world.nearestRoad(this.car.position.x, this.car.position.z); if (r) this.car.reset(r.x, LAND_Y + 1, r.z, r.heading); }
-    if (inp.consume('lights')) this.car.setHeadlights(!this.car.headlightsOn);
+    const onFoot = !this.car;
+    if (inp.consume('camera')) this.rig.cycle(onFoot);
+    if (inp.consume('enterExit') && !this.rig.free) this.tryEnterExit();
+    const jump = inp.consume('jump') && onFoot;
+    const punch = inp.consume('punch') && onFoot;
+    if (inp.consume('reset') && this.car) { const r = this.world.nearestRoad(this.car.position.x, this.car.position.z); if (r) this.car.reset(r.x, LAND_Y + 1, r.z, r.heading); }
+    if (inp.consume('lights') && this.car) this.car.setHeadlights(!this.car.headlightsOn);
     // Modo Calle (L3+R3 o Q+E): cámara lenta para el mundo, control total para el jugador
     if (inp.consume('special')) {
       if (this.specialTime > 0) this.specialTime = 0;
@@ -157,52 +246,82 @@ export class Game {
     const slow = this.specialTime > 0;
     this.timeScale = THREE.MathUtils.damp(this.timeScale, slow ? 0.4 : 1, 6, dtReal);
     this.renderer.setSlowmo(1 - (this.timeScale - 0.4) / 0.6);
-    this.car.grip = slow ? 1.6 : 1;
+    if (this.car) this.car.grip = slow ? 1.6 : 1;
     const dt = dtReal * this.timeScale;
     if (!this.frozenTime) this.clock.update(dt);
     atmo.uTime.value += dt;
+    this.simTime += dt;
+
+    const focus = this.rig.free ? this.rig.free.pos : this.car ? this.car.position : this.player.position;
+    // obstáculos para el tráfico: jugador, su coche y peatones
+    const obstacles: Obstacle[] = [];
+    if (this.car) obstacles.push({ x: this.car.position.x, z: this.car.position.z, r: 1 });
+    else obstacles.push({ x: this.player.position.x, z: this.player.position.z, r: 0.4 });
+    for (const c of this.cars) if (c !== this.car) obstacles.push({ x: c.position.x, z: c.position.z, r: 1 });
+    this.peds.obstacles(obstacles);
 
     // físicas a paso fijo
     this.acc += dt;
     const h = 1 / 60;
     let steps = 0;
     while (this.acc >= h && steps < 4) {
-      this.car.update(h, this.rig.free ? null : inp.actions);
-      this.physics.step();
+      for (const c of this.cars) c.update(h, c === this.car && !this.rig.free ? inp.actions : null);
+      if (onFoot) this.player.update(h, this.rig.free ? { ...inp.actions, moveX: 0, moveY: 0 } : inp.actions, this.rig.footYaw, jump && steps === 0, punch && steps === 0);
+      this.traffic.update(h, focus.x, focus.z, obstacles);
+      this.physics.step(this.events);
+      this.player.postStep();
       this.acc -= h; steps++;
     }
-    // la barra del Modo Calle se llena conduciendo rápido y derrapando
-    const kmh = Math.abs(this.car.speed) * 3.6;
-    if (!slow) this.special = Math.min(1, this.special + dtReal * (kmh > 80 ? 0.012 : 0) + (inp.actions.handbrake && kmh > 40 ? dtReal * 0.03 : 0));
-    if (this.car.lastImpact > 0.1) { this.rig.addShake(this.car.lastImpact); inp.rumble(this.car.lastImpact, this.car.lastImpact, 200); }
-    // caer al mar: volver a la calle
-    if (this.car.position.y < -2) { const r = this.world.nearestRoad(this.car.position.x, this.car.position.z); if (r) this.car.reset(r.x, LAND_Y + 1, r.z, r.heading); }
+    // golpes contra coches del tráfico
+    this.events.drainContactForceEvents((e) => {
+      if (e.totalForceMagnitude() < 25000) return;
+      const n = this.traffic.byCollider(e.collider1()) ?? this.traffic.byCollider(e.collider2());
+      if (n) this.traffic.crash(n);
+    });
+    const carSpeed = this.car ? Math.abs(this.car.speed) : 0;
+    const kmh = carSpeed * 3.6;
+    // peatones: atropellos y huidas
+    const cv = this.car ? this.car.body.linvel() : null;
+    this.peds.update(dt, focus.x, focus.z, this.car && cv ? { x: this.car.position.x, z: this.car.position.z, vx: cv.x, vz: cv.z, speed: carSpeed } : null);
+    if (this.car) {
+      if (!slow) this.special = Math.min(1, this.special + dtReal * (kmh > 80 ? 0.012 : 0) + (inp.actions.handbrake && kmh > 40 ? dtReal * 0.03 : 0));
+      if (this.car.lastImpact > 0.1) { this.rig.addShake(this.car.lastImpact); inp.rumble(this.car.lastImpact, this.car.lastImpact, 200); }
+      if (this.car.position.y < -2) { const r = this.world.nearestRoad(this.car.position.x, this.car.position.z); if (r) this.car.reset(r.x, LAND_Y + 1, r.z, r.heading); }
+    } else if (this.player.position.y < -3) {
+      const r = this.world.nearestRoad(this.player.position.x, this.player.position.z);
+      if (r) this.player.teleport(r.x, LAND_Y + 0.5, r.z);
+    }
 
     // mundo y origen flotante
-    const focus = this.rig.free ? this.rig.free.pos : this.car.position;
     this.world.updateOrigin(focus.x, focus.z);
     this.world.update(focus.x, focus.z, 2);
-    this.rig.update(dtReal, this.car, inp.actions, inp.cinematicHeld);
-    const rp = this.world.toRender(this.car.position.x, this.car.position.z, new THREE.Vector3(), this.car.position.y);
-    this.car.sync(new THREE.Vector3(this.car.position.x, this.car.position.y, this.car.position.z), dt);
+    if (this.car) this.rig.update(dtReal, this.car, inp.actions, inp.cinematicHeld);
+    else this.rig.updateFoot(dtReal, this.player, inp.actions, this.player.collider);
+    for (const c of this.cars) c.sync(c.position, dt);
+    this.player.sync(dt);
     this.world.toRender(this.rig.pos.x, this.rig.pos.z, this.camera.position, this.rig.pos.y);
     const look = this.world.toRender(this.rig.look.x, this.rig.look.z, new THREE.Vector3(), this.rig.look.y);
     this.camera.lookAt(look);
     this.updateLight(dtReal);
     this.sky.update(this.camera.position, 1 - atmo.uNight.value * 0.8);
     this.water.update(this.camera.position, this.world.origin, new THREE.Vector2(this.world.manifest.grid.x0 - this.world.origin.x, this.world.manifest.grid.z0 - this.world.origin.y));
-    // faros
-    const fwd = this.car.forward(new THREE.Vector3());
-    this.headlight.position.copy(rp).addScaledVector(fwd, 2.2).setY(rp.y + 0.7);
-    this.headlight.target.position.copy(rp).addScaledVector(fwd, 20).setY(rp.y - 1);
-    this.headlight.intensity = this.car.headlightsOn ? 60 : 0;
+    // faros del coche del jugador
+    let yaw = this.player.heading;
+    if (this.car) {
+      const rp = this.world.toRender(this.car.position.x, this.car.position.z, new THREE.Vector3(), this.car.position.y);
+      const fwd = this.car.forward(new THREE.Vector3());
+      this.headlight.position.copy(rp).addScaledVector(fwd, 2.2).setY(rp.y + 0.7);
+      this.headlight.target.position.copy(rp).addScaledVector(fwd, 20).setY(rp.y - 1);
+      this.headlight.intensity = this.car.headlightsOn ? 60 : 0;
+      yaw = Math.atan2(fwd.x, fwd.z);
+    } else this.headlight.intensity = 0;
 
-    const yaw = Math.atan2(fwd.x, fwd.z);
-    this.hud.update(dtReal, {
-      money: this.money, clock: this.clock.label(), kmh, special: this.special, specialActive: slow,
-      info: this.hud.dev ? `${this.preset.name} · chunks ${this.world.loadedCount} · ${this.renderer.renderer.info.render.calls} dc · ${(this.renderer.renderer.info.render.triangles / 1e6).toFixed(2)}M tri · x ${focus.x.toFixed(0)} z ${focus.z.toFixed(0)}` : undefined,
+    this.hud.update(dtReal, this.rawDt, {
+      money: this.money, clock: this.clock.label(), kmh, special: this.special, specialActive: slow, inCar: !!this.car,
+      info: this.hud.dev ? `${this.preset.name} · lógica ${this.cpuMs.toFixed(1)} ms · chunks ${this.world.loadedCount} · tráfico ${this.traffic.cars.length} · peatones ${this.peds.peds.length} · x ${focus.x.toFixed(0)} z ${focus.z.toFixed(0)}` : undefined,
     });
     this.hud.minimap.draw(focus.x, focus.z, this.rig.yaw, yaw);
+    this.cpuMs = this.cpuMs * 0.9 + (performance.now() - tStart) * 0.1; // lógica (sin el render)
     this.renderer.render(dtReal);
     inp.endFrame();
   }
@@ -236,7 +355,8 @@ export class Game {
     this.renderer.setExposure(L.exposure);
     this.renderer.setNight(night);
     this.world.setNight(night);
-    if (!this.car.headlightsOn && night > 0.6) this.car.setHeadlights(true);
+    for (const c of this.cars) if (!c.headlightsOn && night > 0.6) c.setHeadlights(true);
+    this.traffic?.setNight(night);
     // mapa de entorno (reflejos) cuando cambia la luz
     this.envTimer -= dt;
     if (force || (this.envTimer <= 0 && Math.abs(elevDeg - this.lastEnvElev) > 0.6)) {

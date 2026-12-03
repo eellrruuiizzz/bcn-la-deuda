@@ -22,12 +22,55 @@ export class CameraRig {
   private cineT = 0;
   private cineShot = 0;
   free: { pos: THREE.Vector3; yaw: number; pitch: number } | null = null;
+  /** cámara a pie: orientación libre controlada por el jugador */
+  footMode: CamMode = (localStorage.getItem('bcn.cam.pie') as CamMode) || 'cerca';
+  footYaw = 0;
+  footPitch = 0.12;
 
   constructor(readonly camera: THREE.PerspectiveCamera, private physics: RAPIER_T.World) {}
 
-  cycle() {
+  cycle(onFoot = false) {
+    if (onFoot) {
+      this.footMode = MODES[(MODES.indexOf(this.footMode) + 1) % MODES.length];
+      localStorage.setItem('bcn.cam.pie', this.footMode);
+      return;
+    }
     this.mode = MODES[(MODES.indexOf(this.mode) + 1) % MODES.length];
     localStorage.setItem('bcn.cam.coche', this.mode);
+  }
+
+  /** Cámara a pie: sobre el hombro derecho, órbita libre. */
+  updateFoot(dt: number, p: { position: THREE.Vector3; heading: number; speed: number }, a: Actions, exclude: RAPIER_T.Collider) {
+    if (this.free) { this.update(dt, null as unknown as Car, a, false); return; }
+    this.footYaw -= a.camX;
+    this.footPitch = THREE.MathUtils.clamp(this.footPitch + a.camY, -0.5, 1.1);
+    const head = p.position.clone().add(new THREE.Vector3(0, 1.6, 0));
+    const fwd = new THREE.Vector3(Math.sin(this.footYaw), 0, Math.cos(this.footYaw));
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    if (this.footMode === 'primera') {
+      this.pos.copy(head).addScaledVector(fwd, 0.15);
+      this.look.copy(this.pos).addScaledVector(fwd, 10).setY(this.pos.y - Math.sin(this.footPitch) * 10 + 1.2);
+      this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 72, 4, dt);
+      this.camera.updateProjectionMatrix();
+      return;
+    }
+    const dist = this.footMode === 'cerca' ? 2.9 : this.footMode === 'media' ? 4.3 : 6.5;
+    const shoulder = this.footMode === 'cerca' ? 0.5 : 0.25;
+    const target = head.clone().addScaledVector(right, shoulder);
+    const desired = target.clone()
+      .addScaledVector(fwd, -dist * Math.cos(this.footPitch))
+      .add(new THREE.Vector3(0, Math.sin(this.footPitch) * dist, 0));
+    const dir = desired.clone().sub(target);
+    const len = dir.length();
+    dir.normalize();
+    const hit = this.physics.castRay(new R.Ray(target, dir), len, true, undefined, undefined, exclude);
+    if (hit && hit.timeOfImpact < len) desired.copy(target).addScaledVector(dir, Math.max(hit.timeOfImpact - 0.25, 0.4));
+    if (this.pos.distanceToSquared(desired) > 900) this.pos.copy(desired); // teletransporte / primer fotograma
+    else this.pos.lerp(desired, 1 - Math.exp(-dt * 18));
+    this.look.copy(target).addScaledVector(fwd, 4);
+    const fov = 60 + Math.min(p.speed, 7) * 1.2;
+    this.camera.fov = THREE.MathUtils.damp(this.camera.fov, fov, 4, dt);
+    this.camera.updateProjectionMatrix();
   }
 
   addShake(v: number) { this.shake = Math.min(1, this.shake + v); }
@@ -85,7 +128,7 @@ export class CameraRig {
       const hit = this.physics.castRay(new R.Ray(target, dir), len, true, undefined, undefined, undefined, car.body);
       if (hit && hit.timeOfImpact < len) desired.copy(target).addScaledVector(dir, Math.max(hit.timeOfImpact - 0.35, 1));
       const k = 1 - Math.exp(-dt * (a.lookBack ? 30 : 9));
-      if (this.pos.lengthSq() === 0) this.pos.copy(desired);
+      if (this.pos.distanceToSquared(desired) > 900) this.pos.copy(desired);
       this.pos.lerp(desired, k);
       this.look.copy(target).addScaledVector(fwd, 2.5);
     }

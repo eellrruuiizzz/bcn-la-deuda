@@ -7,12 +7,13 @@ export interface Actions {
   nitro: boolean;
   lookBack: boolean;
   horn: boolean;
+  sprint: boolean;
 }
 
 // Índices del mapeo estándar de un DualShock 4
 export const PS = { cross: 0, circle: 1, square: 2, triangle: 3, L1: 4, R1: 5, L2: 6, R2: 7, share: 8, options: 9, L3: 10, R3: 11, up: 12, down: 13, left: 14, right: 15, ps: 16, touchpad: 17 } as const;
 
-type Edge = 'camera' | 'cinematic' | 'enterExit' | 'special' | 'pause' | 'phone' | 'radioNext' | 'lights' | 'reset' | 'debug';
+type Edge = 'camera' | 'cinematic' | 'enterExit' | 'special' | 'pause' | 'phone' | 'radioNext' | 'lights' | 'reset' | 'debug' | 'jump' | 'punch';
 
 export class Input {
   readonly keys = new Set<string>();
@@ -23,21 +24,21 @@ export class Input {
   private touchpadHeld = 0;
   gamepadConnected = false;
   pointerLocked = false;
-  actions: Actions = { moveX: 0, moveY: 0, camX: 0, camY: 0, throttle: 0, brake: 0, handbrake: false, nitro: false, lookBack: false, horn: false };
+  actions: Actions = { moveX: 0, moveY: 0, camX: 0, camY: 0, throttle: 0, brake: 0, handbrake: false, nitro: false, lookBack: false, horn: false, sprint: false };
   cinematicHeld = false;
 
   constructor(canvas: HTMLCanvasElement) {
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.keys.add(e.code);
-      const map: Record<string, Edge> = { KeyV: 'camera', KeyF: 'enterExit', KeyM: 'phone', Escape: 'pause', KeyR: 'reset', KeyL: 'lights', Period: 'radioNext', F3: 'debug' };
+      const map: Record<string, Edge> = { KeyV: 'camera', KeyF: 'enterExit', KeyM: 'phone', Escape: 'pause', KeyR: 'reset', KeyL: 'lights', Period: 'radioNext', F3: 'debug', Space: 'jump' };
       if (map[e.code]) this.pressed.add(map[e.code]);
       if (e.code === 'KeyQ' && this.keys.has('KeyE') || e.code === 'KeyE' && this.keys.has('KeyQ')) this.pressed.add('special');
       if (e.code === 'F3') e.preventDefault();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
-    canvas.addEventListener('click', () => { if (!this.pointerLocked) canvas.requestPointerLock?.(); });
+    canvas.addEventListener('mousedown', (e) => { if (!this.pointerLocked) canvas.requestPointerLock?.(); else if (e.button === 0) this.pressed.add('punch'); });
     document.addEventListener('pointerlockchange', () => { this.pointerLocked = document.pointerLockElement === canvas; });
     addEventListener('mousemove', (e) => { if (this.pointerLocked) { this.mouseDX += e.movementX; this.mouseDY += e.movementY; } });
     addEventListener('gamepadconnected', () => { this.gamepadConnected = true; });
@@ -54,6 +55,7 @@ export class Input {
     let brake = k('KeyS') || k('ArrowDown') ? 1 : 0;
     let camX = this.mouseDX * 0.0025, camY = this.mouseDY * 0.0025;
     let handbrake = k('Space'), nitro = k('ShiftLeft') || k('ShiftRight'), lookBack = k('KeyC'), horn = k('KeyH');
+    let sprint = nitro;
     this.mouseDX = this.mouseDY = 0;
 
     const pad = [...navigator.getGamepads()].find((p) => p && p.connected);
@@ -70,6 +72,9 @@ export class Input {
       throttle = Math.max(throttle, v(PS.R2));
       brake = Math.max(brake, v(PS.L2));
       handbrake ||= b(PS.cross);
+      sprint ||= b(PS.cross);
+      if (edge(PS.square)) this.pressed.add('jump');
+      if (edge(PS.circle)) this.pressed.add('punch');
       nitro ||= b(PS.L1);
       lookBack ||= b(PS.square);
       horn ||= b(PS.circle);
@@ -84,7 +89,7 @@ export class Input {
       else { if (this.touchpadHeld > 0 && this.touchpadHeld <= 0.35) this.pressed.add('camera'); this.touchpadHeld = 0; this.cinematicHeld = false; }
       this.prevButtons = pad.buttons.map((x) => x.pressed);
     }
-    Object.assign(a, { moveX: mx, moveY: my, camX, camY, throttle, brake, handbrake, nitro, lookBack, horn });
+    Object.assign(a, { moveX: mx, moveY: my, camX, camY, throttle, brake, handbrake, nitro, lookBack, horn, sprint });
   }
 
   consume(e: Edge): boolean {

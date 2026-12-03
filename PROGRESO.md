@@ -9,7 +9,7 @@ Barrios: Ciutat Vella (Raval, Gòtic, Born), Barceloneta y Port Vell.
 | Parte | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Proyecto base, datos reales de OSM, ciudad por chunks, fachadas, mar, cielo y día/noche, coche, cámaras, mando PS4, HUD y minimapa | ✅ Hecha |
-| 2 | A pie: Izan con animaciones (andar, correr, saltar, pelear), subir/bajar y robar coches, tráfico con semáforos y peatones/turistas | Pendiente |
+| 2 | A pie: Izan con animaciones (andar, correr, saltar, pelear), subir/bajar y robar coches, tráfico con semáforos y peatones/turistas | ✅ Hecha (personajes provisionales) |
 | 3 | Policía niveles 1–3 (Guàrdia Urbana y Mossos), persecuciones, multa, arresto y fianza, fama | Pendiente |
 | 4 | Dinero: atracos rápidos, armería El Sótano, armas básicas, coberturas | Pendiente |
 | 5 | Móvil básico con llamadas habladas (voces IA en castellano), piso franco, dormir con alarma, guardado | Pendiente |
@@ -66,9 +66,44 @@ Barrios: Ciutat Vella (Raval, Gòtic, Born), Barceloneta y Port Vell.
   se ve desde el puerto.
 - Las fachadas aún no tienen relieve real (cornisas, molduras); los edificios famosos no están modelados.
 - Coches procedurales mejorables (falta interior visible, daños).
-- Rendimiento solo medido en software (sin GPU) en la nube: hay que medirlo en el portátil objetivo.
+- Rendimiento solo medido en software (sin GPU) en la nube (2 FPS reales, sin valor): hay que medirlo en el portátil objetivo.
 - El push a GitHub falla con 403: falta dar acceso a la app de Claude al repositorio.
+
+### Parte 2 — qué hay
+- **Izan a pie**: controlador de personaje de Rapier (cápsula) que choca con edificios y coches y sube
+  bordillos; andar, correr (con aguante), saltar y pegar (puñetazo procedural con el brazo derecho).
+  Cámara a pie sobre el hombro, libre con ratón o joystick derecho, con sus propios modos
+  (cerca/media/lejos/primera persona) recordados por separado.
+- **Empieza a pie** en la acera, con un coche aparcado al lado (GDD: robar un coche en el primer minuto).
+- **Subir/bajar** (F / △): al coche aparcado o a cualquier coche del tráfico. Si tiene conductor, se le
+  saca y huye corriendo. Se baja por la puerta del conductor. Máximo 4 coches con física aparcados.
+- **Tráfico**: grafo de calles real (2.000+ cruces) con sentidos únicos reales; los coches van por su
+  carril por la derecha, prefieren seguir recto, frenan en curvas, guardan distancia, frenan ante
+  peatones y ante Izan, y paran en los semáforos. Los **semáforos** son los reales de OSM, asociados
+  a su cruce, con ciclo de dos fases y bombillas que se encienden (rojo/ámbar/verde). Si embistes
+  un coche, queda siniestrado y se le puede empujar. Faros encendidos de noche.
+- **Peatones y turistas** por aceras y calles peatonales: los turistas van en grupo, con ropa de
+  colores y algunos con palo de selfie. Huyen si te les echas encima con el coche, caen si los
+  atropellas o les pegas, y se levantan para salir corriendo; los de alrededor se asustan.
+- Densidad según el preset (Medio: 22 coches y 28 peatones; Alto/Ultra hasta 30 y 40, como dice la GDD).
+- **Pruebas**: `node tools/tests/play-test.mjs` (anda, corre, sube, conduce, baja y roba un coche, en
+  tiempo de juego con `?paso=fijo`) y `npx tsx tools/tests/car-sim.ts`.
+
+### Decisiones tomadas (Parte 2)
+- **Personaje provisional**: el maniquí "Xbot" de los ejemplos de three.js (animaciones de Mixamo),
+  teñido para Izan (chándal oscuro), peatones y turistas. Hay que sustituirlo por modelos realistas
+  (Izan con chándal y cadena, gente variada). Kenney y Quaternius no son accesibles desde la nube.
+- **Coches del tráfico cinemáticos** (siguen su carril sin simular ruedas) y pasan a dinámicos al
+  chocar: barato y suficiente para 30 coches.
+- El **contador de FPS** mide tiempo real; en desarrollo muestra también el coste de la lógica del
+  juego (unos 2–6 ms por fotograma en la nube, sin contar el render).
+
+### Pendiente de la Parte 2
+- Motos, patinetes y bicis de alquiler circulando (sátira de la GDD).
+- Frases habladas de peatones (llegan con las voces, Parte 5) y bocinas (sonido, Parte 7).
+- Animaciones reales de salto, puñetazo, caída y de subir al coche (ahora son procedurales o instantáneas).
 
 ## Capturas
 `capturas/zona1-parte1/`: salida al atardecer (Pg. de Colom), Raval a mediodía, Barceloneta de noche,
 vista aérea del Port Vell, playa al atardecer y a mediodía.
+`capturas/zona1-parte2/`: Izan a pie junto al coche, tráfico en la rotonda de Colón, turistas, tráfico de noche.
