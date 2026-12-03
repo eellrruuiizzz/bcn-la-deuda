@@ -1,0 +1,58 @@
+{
+  "_info": "Frases habladas. Se generan con tools/make-voices.py (Piper, sin internet). 'sub' = subtítulo en castellano cuando se habla en inglés.",
+  "voices": {
+    "hombre": { "model": "es_ES-davefx-medium", "speaker": null, "speed": 1.0 },
+    "hombre2": { "model": "es_ES-sharvard-medium", "speaker": 0, "speed": 0.95 },
+    "mujer": { "model": "es_ES-sharvard-medium", "speaker": 1, "speed": 0.95 },
+    "mayor": { "model": "es_ES-carlfm-x_low", "speaker": null, "speed": 1.12 },
+    "izan": { "model": "es_ES-davefx-medium", "speaker": null, "speed": 0.88 },
+    "turista": { "model": "en_US-lessac-medium", "speaker": null, "speed": 1.0 }
+  },
+  "groups": {
+    "atropello": [
+      "¡Ay! ¿Pero qué haces, animal?",
+      "¡Socorro! ¡Que me matan!",
+      "¡Mira por dónde vas, tete!",
+      "¡Me cago en todo! ¡Llamad a los Mossos!",
+      "¡Que alguien llame a una ambulancia!"
+    ],
+    "susto": [
+      "¡Cuidado!",
+      "¡Está loco! ¡Corre, nen!",
+      "¡Que se sube a la acera!",
+      "¡Ostras! ¡Apartaos!"
+    ],
+    "robo_coche": [
+      "¡Mi coche! ¡Devuélveme el coche!",
+      "¡Al ladrón! ¡Que me roban el coche!",
+      "¡Eh, eh! ¡Bájate de ahí, desgraciado!"
+    ],
+    "golpe": [
+      "¡Eh! ¿Qué te pasa, chaval?",
+      "¿Tú estás tonto o qué?",
+      "¡Te vas a enterar, payaso!"
+    ],
+    "conductor": [
+      "¿Pero tú dónde te has sacado el carnet?",
+      "¡Cafre! ¡Que vas como un loco!",
+      "¡Me has destrozado el coche!",
+      "¡Venga, hombre, que está verde!"
+    ],
+    "izan_robo": [
+      "Lo siento, jefe, hoy lo necesito más que tú.",
+      "Esto ahora es mío.",
+      "Tranquilo, te lo devuelvo... algún día."
+    ],
+    "izan_golpe": [
+      "¿Qué miras?",
+      "Te lo has ganado."
+    ]
+  },
+  "tourist": {
+    "atropello": [["Oh my God! Are you crazy?", "¡Dios mío! ¿Estás loco?"], ["Help! Somebody help me!", "¡Socorro! ¡Que alguien me ayude!"]],
+    "susto": [["Watch out!", "¡Cuidado!"], ["What the hell? Run!", "¿Pero qué demonios? ¡Corre!"]],
+    "golpe": [["Hey! What's your problem, man?", "¡Eh! ¿Qué problema tienes, tío?"]],
+    "ambiente": [["Excuse me, where is the Sagrada Familia?", "Perdona, ¿dónde está la Sagrada Família?"], ["This city is amazing!", "¡Esta ciudad es increíble!"]]
+  },
+  "vendedor": ["¡Cerveza, beer, mojito! ¡Agua fresquita!"]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "bcn-la-deuda",
+  "version": "0.1.0",
+  "description": "BCN: La Deuda — mundo abierto en Barcelona para el navegador",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "data": "tsx tools/build-osm.ts",
+    "shots": "node tools/screenshots.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eellrruuiizzz/bcn-la-deuda.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/eellrruuiizzz/bcn-la-deuda/issues"
+  },
+  "homepage": "https://github.com/eellrruuiizzz/bcn-la-deuda#readme",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "postprocessing": "^6.39.6",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/proj4": "^2.5.6",
+    "@types/three": "^0.187.0",
+    "proj4": "^2.23.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "private": true,
+  "type": "module"
+}

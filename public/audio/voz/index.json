@@ -1,0 +1,478 @@
+{
+ "atropello": [
+  {
+   "id": "atropello_0_hombre",
+   "voz": "hombre",
+   "texto": "¡Ay! ¿Pero qué haces, animal?"
+  },
+  {
+   "id": "atropello_0_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Ay! ¿Pero qué haces, animal?"
+  },
+  {
+   "id": "atropello_0_mujer",
+   "voz": "mujer",
+   "texto": "¡Ay! ¿Pero qué haces, animal?"
+  },
+  {
+   "id": "atropello_0_mayor",
+   "voz": "mayor",
+   "texto": "¡Ay! ¿Pero qué haces, animal?"
+  },
+  {
+   "id": "atropello_1_hombre",
+   "voz": "hombre",
+   "texto": "¡Socorro! ¡Que me matan!"
+  },
+  {
+   "id": "atropello_1_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Socorro! ¡Que me matan!"
+  },
+  {
+   "id": "atropello_1_mujer",
+   "voz": "mujer",
+   "texto": "¡Socorro! ¡Que me matan!"
+  },
+  {
+   "id": "atropello_1_mayor",
+   "voz": "mayor",
+   "texto": "¡Socorro! ¡Que me matan!"
+  },
+  {
+   "id": "atropello_2_hombre",
+   "voz": "hombre",
+   "texto": "¡Mira por dónde vas, tete!"
+  },
+  {
+   "id": "atropello_2_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Mira por dónde vas, tete!"
+  },
+  {
+   "id": "atropello_2_mujer",
+   "voz": "mujer",
+   "texto": "¡Mira por dónde vas, tete!"
+  },
+  {
+   "id": "atropello_2_mayor",
+   "voz": "mayor",
+   "texto": "¡Mira por dónde vas, tete!"
+  },
+  {
+   "id": "atropello_3_hombre",
+   "voz": "hombre",
+   "texto": "¡Me cago en todo! ¡Llamad a los Mossos!"
+  },
+  {
+   "id": "atropello_3_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Me cago en todo! ¡Llamad a los Mossos!"
+  },
+  {
+   "id": "atropello_3_mujer",
+   "voz": "mujer",
+   "texto": "¡Me cago en todo! ¡Llamad a los Mossos!"
+  },
+  {
+   "id": "atropello_3_mayor",
+   "voz": "mayor",
+   "texto": "¡Me cago en todo! ¡Llamad a los Mossos!"
+  },
+  {
+   "id": "atropello_4_hombre",
+   "voz": "hombre",
+   "texto": "¡Que alguien llame a una ambulancia!"
+  },
+  {
+   "id": "atropello_4_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Que alguien llame a una ambulancia!"
+  },
+  {
+   "id": "atropello_4_mujer",
+   "voz": "mujer",
+   "texto": "¡Que alguien llame a una ambulancia!"
+  },
+  {
+   "id": "atropello_4_mayor",
+   "voz": "mayor",
+   "texto": "¡Que alguien llame a una ambulancia!"
+  }
+ ],
+ "susto": [
+  {
+   "id": "susto_0_hombre",
+   "voz": "hombre",
+   "texto": "¡Cuidado!"
+  },
+  {
+   "id": "susto_0_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Cuidado!"
+  },
+  {
+   "id": "susto_0_mujer",
+   "voz": "mujer",
+   "texto": "¡Cuidado!"
+  },
+  {
+   "id": "susto_0_mayor",
+   "voz": "mayor",
+   "texto": "¡Cuidado!"
+  },
+  {
+   "id": "susto_1_hombre",
+   "voz": "hombre",
+   "texto": "¡Está loco! ¡Corre, nen!"
+  },
+  {
+   "id": "susto_1_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Está loco! ¡Corre, nen!"
+  },
+  {
+   "id": "susto_1_mujer",
+   "voz": "mujer",
+   "texto": "¡Está loco! ¡Corre, nen!"
+  },
+  {
+   "id": "susto_1_mayor",
+   "voz": "mayor",
+   "texto": "¡Está loco! ¡Corre, nen!"
+  },
+  {
+   "id": "susto_2_hombre",
+   "voz": "hombre",
+   "texto": "¡Que se sube a la acera!"
+  },
+  {
+   "id": "susto_2_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Que se sube a la acera!"
+  },
+  {
+   "id": "susto_2_mujer",
+   "voz": "mujer",
+   "texto": "¡Que se sube a la acera!"
+  },
+  {
+   "id": "susto_2_mayor",
+   "voz": "mayor",
+   "texto": "¡Que se sube a la acera!"
+  },
+  {
+   "id": "susto_3_hombre",
+   "voz": "hombre",
+   "texto": "¡Ostras! ¡Apartaos!"
+  },
+  {
+   "id": "susto_3_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Ostras! ¡Apartaos!"
+  },
+  {
+   "id": "susto_3_mujer",
+   "voz": "mujer",
+   "texto": "¡Ostras! ¡Apartaos!"
+  },
+  {
+   "id": "susto_3_mayor",
+   "voz": "mayor",
+   "texto": "¡Ostras! ¡Apartaos!"
+  }
+ ],
+ "robo_coche": [
+  {
+   "id": "robo_coche_0_hombre",
+   "voz": "hombre",
+   "texto": "¡Mi coche! ¡Devuélveme el coche!"
+  },
+  {
+   "id": "robo_coche_0_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Mi coche! ¡Devuélveme el coche!"
+  },
+  {
+   "id": "robo_coche_0_mujer",
+   "voz": "mujer",
+   "texto": "¡Mi coche! ¡Devuélveme el coche!"
+  },
+  {
+   "id": "robo_coche_0_mayor",
+   "voz": "mayor",
+   "texto": "¡Mi coche! ¡Devuélveme el coche!"
+  },
+  {
+   "id": "robo_coche_1_hombre",
+   "voz": "hombre",
+   "texto": "¡Al ladrón! ¡Que me roban el coche!"
+  },
+  {
+   "id": "robo_coche_1_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Al ladrón! ¡Que me roban el coche!"
+  },
+  {
+   "id": "robo_coche_1_mujer",
+   "voz": "mujer",
+   "texto": "¡Al ladrón! ¡Que me roban el coche!"
+  },
+  {
+   "id": "robo_coche_1_mayor",
+   "voz": "mayor",
+   "texto": "¡Al ladrón! ¡Que me roban el coche!"
+  },
+  {
+   "id": "robo_coche_2_hombre",
+   "voz": "hombre",
+   "texto": "¡Eh, eh! ¡Bájate de ahí, desgraciado!"
+  },
+  {
+   "id": "robo_coche_2_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Eh, eh! ¡Bájate de ahí, desgraciado!"
+  },
+  {
+   "id": "robo_coche_2_mujer",
+   "voz": "mujer",
+   "texto": "¡Eh, eh! ¡Bájate de ahí, desgraciado!"
+  },
+  {
+   "id": "robo_coche_2_mayor",
+   "voz": "mayor",
+   "texto": "¡Eh, eh! ¡Bájate de ahí, desgraciado!"
+  }
+ ],
+ "golpe": [
+  {
+   "id": "golpe_0_hombre",
+   "voz": "hombre",
+   "texto": "¡Eh! ¿Qué te pasa, chaval?"
+  },
+  {
+   "id": "golpe_0_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Eh! ¿Qué te pasa, chaval?"
+  },
+  {
+   "id": "golpe_0_mujer",
+   "voz": "mujer",
+   "texto": "¡Eh! ¿Qué te pasa, chaval?"
+  },
+  {
+   "id": "golpe_0_mayor",
+   "voz": "mayor",
+   "texto": "¡Eh! ¿Qué te pasa, chaval?"
+  },
+  {
+   "id": "golpe_1_hombre",
+   "voz": "hombre",
+   "texto": "¿Tú estás tonto o qué?"
+  },
+  {
+   "id": "golpe_1_hombre2",
+   "voz": "hombre2",
+   "texto": "¿Tú estás tonto o qué?"
+  },
+  {
+   "id": "golpe_1_mujer",
+   "voz": "mujer",
+   "texto": "¿Tú estás tonto o qué?"
+  },
+  {
+   "id": "golpe_1_mayor",
+   "voz": "mayor",
+   "texto": "¿Tú estás tonto o qué?"
+  },
+  {
+   "id": "golpe_2_hombre",
+   "voz": "hombre",
+   "texto": "¡Te vas a enterar, payaso!"
+  },
+  {
+   "id": "golpe_2_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Te vas a enterar, payaso!"
+  },
+  {
+   "id": "golpe_2_mujer",
+   "voz": "mujer",
+   "texto": "¡Te vas a enterar, payaso!"
+  },
+  {
+   "id": "golpe_2_mayor",
+   "voz": "mayor",
+   "texto": "¡Te vas a enterar, payaso!"
+  }
+ ],
+ "conductor": [
+  {
+   "id": "conductor_0_hombre",
+   "voz": "hombre",
+   "texto": "¿Pero tú dónde te has sacado el carnet?"
+  },
+  {
+   "id": "conductor_0_hombre2",
+   "voz": "hombre2",
+   "texto": "¿Pero tú dónde te has sacado el carnet?"
+  },
+  {
+   "id": "conductor_0_mujer",
+   "voz": "mujer",
+   "texto": "¿Pero tú dónde te has sacado el carnet?"
+  },
+  {
+   "id": "conductor_0_mayor",
+   "voz": "mayor",
+   "texto": "¿Pero tú dónde te has sacado el carnet?"
+  },
+  {
+   "id": "conductor_1_hombre",
+   "voz": "hombre",
+   "texto": "¡Cafre! ¡Que vas como un loco!"
+  },
+  {
+   "id": "conductor_1_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Cafre! ¡Que vas como un loco!"
+  },
+  {
+   "id": "conductor_1_mujer",
+   "voz": "mujer",
+   "texto": "¡Cafre! ¡Que vas como un loco!"
+  },
+  {
+   "id": "conductor_1_mayor",
+   "voz": "mayor",
+   "texto": "¡Cafre! ¡Que vas como un loco!"
+  },
+  {
+   "id": "conductor_2_hombre",
+   "voz": "hombre",
+   "texto": "¡Me has destrozado el coche!"
+  },
+  {
+   "id": "conductor_2_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Me has destrozado el coche!"
+  },
+  {
+   "id": "conductor_2_mujer",
+   "voz": "mujer",
+   "texto": "¡Me has destrozado el coche!"
+  },
+  {
+   "id": "conductor_2_mayor",
+   "voz": "mayor",
+   "texto": "¡Me has destrozado el coche!"
+  },
+  {
+   "id": "conductor_3_hombre",
+   "voz": "hombre",
+   "texto": "¡Venga, hombre, que está verde!"
+  },
+  {
+   "id": "conductor_3_hombre2",
+   "voz": "hombre2",
+   "texto": "¡Venga, hombre, que está verde!"
+  },
+  {
+   "id": "conductor_3_mujer",
+   "voz": "mujer",
+   "texto": "¡Venga, hombre, que está verde!"
+  },
+  {
+   "id": "conductor_3_mayor",
+   "voz": "mayor",
+   "texto": "¡Venga, hombre, que está verde!"
+  }
+ ],
+ "izan_robo": [
+  {
+   "id": "izan_robo_0_izan",
+   "voz": "izan",
+   "texto": "Lo siento, jefe, hoy lo necesito más que tú."
+  },
+  {
+   "id": "izan_robo_1_izan",
+   "voz": "izan",
+   "texto": "Esto ahora es mío."
+  },
+  {
+   "id": "izan_robo_2_izan",
+   "voz": "izan",
+   "texto": "Tranquilo, te lo devuelvo... algún día."
+  }
+ ],
+ "izan_golpe": [
+  {
+   "id": "izan_golpe_0_izan",
+   "voz": "izan",
+   "texto": "¿Qué miras?"
+  },
+  {
+   "id": "izan_golpe_1_izan",
+   "voz": "izan",
+   "texto": "Te lo has ganado."
+  }
+ ],
+ "turista_atropello": [
+  {
+   "id": "turista_atropello_0",
+   "voz": "turista",
+   "texto": "¡Dios mío! ¿Estás loco?",
+   "original": "Oh my God! Are you crazy?"
+  },
+  {
+   "id": "turista_atropello_1",
+   "voz": "turista",
+   "texto": "¡Socorro! ¡Que alguien me ayude!",
+   "original": "Help! Somebody help me!"
+  }
+ ],
+ "turista_susto": [
+  {
+   "id": "turista_susto_0",
+   "voz": "turista",
+   "texto": "¡Cuidado!",
+   "original": "Watch out!"
+  },
+  {
+   "id": "turista_susto_1",
+   "voz": "turista",
+   "texto": "¿Pero qué demonios? ¡Corre!",
+   "original": "What the hell? Run!"
+  }
+ ],
+ "turista_golpe": [
+  {
+   "id": "turista_golpe_0",
+   "voz": "turista",
+   "texto": "¡Eh! ¿Qué problema tienes, tío?",
+   "original": "Hey! What's your problem, man?"
+  }
+ ],
+ "turista_ambiente": [
+  {
+   "id": "turista_ambiente_0",
+   "voz": "turista",
+   "texto": "Perdona, ¿dónde está la Sagrada Família?",
+   "original": "Excuse me, where is the Sagrada Familia?"
+  },
+  {
+   "id": "turista_ambiente_1",
+   "voz": "turista",
+   "texto": "¡Esta ciudad es increíble!",
+   "original": "This city is amazing!"
+  }
+ ],
+ "vendedor": [
+  {
+   "id": "vendedor_0",
+   "voz": "hombre2",
+   "texto": "¡Cerveza, beer, mojito! ¡Agua fresquita!"
+  }
+ ]
+}

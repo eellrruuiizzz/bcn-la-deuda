@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BCN: La Deuda</title>
+    <link rel="stylesheet" href="./src/ui/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="hud"></div>
+    <div id="menu">
+      <div class="menu-bg"></div>
+      <div class="menu-inner">
+        <h1>BCN<span>:</span> <em>La Deuda</em></h1>
+        <p class="tagline">Te deben 40.000 €. Para cobrarlos tendrás que convertirte en lo que la ciudad siempre pensó que eras.</p>
+        <button id="play" disabled>Cargando Barcelona…</button>
+        <div id="progress"><div></div></div>
+        <p class="controls">WASD / flechas · Ratón para la cámara · Espacio freno de mano · V cámara · Mando de PS4 compatible</p>
+      </div>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
