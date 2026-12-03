@@ -98,12 +98,35 @@ Barrios: Ciutat Vella (Raval, Gòtic, Born), Barceloneta y Port Vell.
 - El **contador de FPS** mide tiempo real; en desarrollo muestra también el coste de la lógica del
   juego (unos 2–6 ms por fotograma en la nube, sin contar el render).
 
-### Pendiente de la Parte 2
-- Motos, patinetes y bicis de alquiler circulando (sátira de la GDD).
-- Frases habladas de peatones (llegan con las voces, Parte 5) y bocinas (sonido, Parte 7).
-- Animaciones reales de salto, puñetazo, caída y de subir al coche (ahora son procedurales o instantáneas).
+### Añadido tras la Parte 2 (lo que faltaba)
+- **Sonido** (Web Audio, `src/audio/Audio.ts`): motor sintetizado con marchas simuladas, chirrido de
+  ruedas al derrapar, viento a alta velocidad, bocina (H / ◯), golpes metálicos en los choques,
+  pasos, rumor de tráfico según los coches cercanos, olas según la distancia real al mar, pájaros de
+  día y vibración del móvil. Sonido posicional en 3D para bocinas, golpes y voces.
+- **Voces con IA local (Piper)**: 89 frases en castellano con cuatro voces de peatón (hombre, hombre 2,
+  mujer, mayor), Izan, conductores enfadados, vendedor de playa y turistas en inglés con subtítulos en
+  castellano. Suenan al atropellar, pegar, asustar o robar un coche, cuando un conductor choca o pita,
+  cerca de turistas y en la playa. Se regeneran con `python3 tools/make-voices.py` desde
+  `src/audio/lines.json` (modelos en `tools/cache/voices`, no se suben al repositorio).
+- **Motos de reparto, bicis de alquiler y patinetes** circulando con conductor: las motos por la calzada
+  respetando semáforos; bicis y patinetes por los carriles bici reales de OSM (los patinetes se
+  saltan algún rojo). Se inclinan en las curvas; si los atropellas, el conductor sale despedido.
+- **Personajes**: la mitad de los peatones usan ahora "Michelle" (modelo Mixamo con texturas de ropa
+  reales) con las animaciones del maniquí reasignadas hueso a hueso. Arreglado un fallo de fondo:
+  los nombres de los huesos venían sin ':' y las poses procedurales (puñetazo, conductores) no se
+  aplicaban. Nueva pose de salto de Izan.
+- **Prueba de rendimiento** `?bench`: recorrido fijo de 40 s y recuadro con FPS medio y 1 % más bajo,
+  para medirlo en el portátil objetivo.
+
+### Sigue pendiente
+- **Izan y los hombres siguen siendo el maniquí teñido**: no hay un modelo masculino realista libre
+  accesible desde la nube. Si tienes uno (GLB de Mixamo, Ready Player Me…), súbelo a `public/models/`.
+- Animaciones reales de puñetazo, caída y subir al coche (ahora son procedurales o instantáneas).
+- Radio con emisoras (GDD: "en el primer minuto suena la radio") — Fase de sonido y radio.
+- Medir el rendimiento real en el portátil con `?bench`.
 
 ## Capturas
 `capturas/zona1-parte1/`: salida al atardecer (Pg. de Colom), Raval a mediodía, Barceloneta de noche,
 vista aérea del Port Vell, playa al atardecer y a mediodía.
 `capturas/zona1-parte2/`: Izan a pie junto al coche, tráfico en la rotonda de Colón, turistas, tráfico de noche.
+`capturas/zona1-extra/`: peatona realista, moto de reparto, bici, patinete y recuadro de la prueba de rendimiento.

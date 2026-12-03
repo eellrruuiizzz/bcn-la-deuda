@@ -85,6 +85,7 @@ export class Player {
   }
 
   sync(dt: number) {
+    this.model.air = THREE.MathUtils.damp(this.model.air, this.grounded ? 0 : 1, 10, dt);
     this.model.root.position.copy(this.position);
     this.model.root.rotation.y = this.heading;
     this.model.root.visible = !this.inVehicle;

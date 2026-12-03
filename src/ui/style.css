@@ -35,3 +35,4 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font
 .subtitle { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); max-width: 70%; text-align: center; font-size: 22px; text-shadow: 0 2px 4px #000, 0 0 12px #000; opacity: 0; transition: opacity .25s; }
 .subtitle.show { opacity: 1; }
 .subtitle b { color: #ffcf5a; }
+.bench-result { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000d; color: #fff; padding: 24px 32px; font: 16px/1.5 monospace; border: 2px solid #ffcf5a; border-radius: 8px; z-index: 20; user-select: text; white-space: pre-wrap; }

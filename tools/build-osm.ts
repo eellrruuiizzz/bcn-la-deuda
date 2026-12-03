@@ -3,7 +3,7 @@
 //
 // Salida en public/data/zone1/: manifest.json, chunk_<cx>_<cz>.json, grid.bin, minimap.json
 import proj4 from 'proj4';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseOsmDir, type OsmData, type Tags, type OWay } from './osm-parse.ts';
 import {
@@ -796,8 +796,9 @@ for (let cx = Math.floor(bounds.minX / CHUNK_SIZE); cx <= Math.floor(bounds.maxX
   for (let cz = Math.floor(bounds.minZ / CHUNK_SIZE); cz <= Math.floor(bounds.maxZ / CHUNK_SIZE); cz++) getChunk(cx, cz);
 
 // ---------------------------------------------------------------- escribir
-rmSync(ZONE.out, { recursive: true, force: true });
+// vaciar la carpeta sin borrarla (el servidor de desarrollo la está vigilando)
 mkdirSync(ZONE.out, { recursive: true });
+for (const f of readdirSync(ZONE.out)) rmSync(join(ZONE.out, f), { force: true });
 let total = 0;
 for (const c of chunks.values()) {
   const s = JSON.stringify(c);
@@ -811,7 +812,7 @@ writeFileSync(join(ZONE.out, 'grid.bin'), gridBuf);
 // minimapa: calles simplificadas de toda la zona en metros absolutos
 // red de calles de toda la zona (minimapa, tráfico y peatones), en metros absolutos
 const r1 = (v: number) => Math.round(v * 10) / 10;
-const mini = roads.filter((r) => r.br !== -1 && r.kind <= RoadKind.Footway).map((r) => ({
+const mini = roads.filter((r) => r.br !== -1 && r.kind <= RoadKind.Cycleway).map((r) => ({
   k: r.kind, w: r1(r.w), o: r.oneway, ln: r.lanes, n: r.name, p: r.pts.flatMap((p) => [r1(p[0]), r1(p[1])]),
 }));
 const signals = pts.signal.flatMap((p) => [r1(p[0]), r1(p[1])]);

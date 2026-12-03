@@ -29,6 +29,12 @@ Abre la dirección que aparece (normalmente http://localhost:5173). Funciona con
 | Luces | L | Cruceta abajo |
 | Volver a la calle | R | — |
 
+## Prueba de rendimiento
+
+Abre el juego con `?bench` al final de la dirección (por ejemplo `http://localhost:5173/?bench`), pulsa **Jugar** y no toques nada durante 40 segundos. La cámara recorre el Passeig de Colom, el Gòtic, el Raval y la playa, y al final aparece un recuadro con los FPS medios y el 1 % más bajo. Puedes forzar un preset con `&preset=medio` (o `bajo`, `alto`, `ultra`).
+
 ## Datos y créditos
 - Mapa: © colaboradores de OpenStreetMap (ODbL).
 - Texturas: ambientCG (CC0).
+- Voces: generadas con Piper (voces es_ES davefx, sharvard, carlfm y en_US lessac).
+- Personajes provisionales: Xbot y Michelle de los ejemplos de three.js (animaciones de Mixamo).

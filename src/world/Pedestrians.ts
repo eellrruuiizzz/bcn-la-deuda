@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { RoadGraph, samplePolyline, lanePts, type Lane } from './RoadGraph';
 import { RoadKind, LAND_Y } from './constants';
-import { CharacterModel } from '../player/CharacterModel';
+import { CharacterModel, retargetClips } from '../player/CharacterModel';
 import type { World } from './World';
 
 const LOCALS = [0x3b3f46, 0x6b4f3a, 0x2c3e50, 0x7a7a72, 0x4a2c2a, 0x1f1f24, 0x5b6b4a, 0x8a6f55, 0x334455, 0x6a3d4a];
@@ -31,14 +31,21 @@ export class Pedestrians {
   onKnocked: ((p: Ped, byCar: boolean) => void) | null = null;
   onScared: ((p: Ped) => void) | null = null;
 
-  constructor(world: World, private gltf: GLTF, public max: number) {
+  private womanClips: THREE.AnimationClip[] = [];
+  constructor(world: World, private gltf: GLTF, public max: number, private woman: GLTF | null = null) {
+    if (woman) this.womanClips = retargetClips(woman, gltf);
     this.graph = new RoadGraph(world.roadsForMap, (k) => k <= RoadKind.Residential || k === RoadKind.Living || k === RoadKind.Pedestrian || k === RoadKind.Footway, true);
     world.root.add(this.group);
   }
 
   private makeModel(tourist: boolean) {
     const pal = tourist ? TOURIST : LOCALS;
-    const model = new CharacterModel(this.gltf, { body: pal[Math.floor(Math.random() * pal.length)], joints: tourist ? 0xe0b48a : 0x2a2a2a }, 0.92 + Math.random() * 0.14);
+    // la mitad de la gente con el modelo realista (texturas propias); el resto, maniquí teñido
+    const realistic = this.woman && Math.random() < 0.5;
+    const model = realistic
+      ? new CharacterModel(this.woman!, null, 0.95 + Math.random() * 0.08, (window as unknown as { __noRetarget?: boolean }).__noRetarget ? [] : this.womanClips)
+      : new CharacterModel(this.gltf, { body: pal[Math.floor(Math.random() * pal.length)], joints: tourist ? 0xe0b48a : 0x2a2a2a }, 0.92 + Math.random() * 0.14);
+    if (realistic) { model.armFix = 0.8; model.footOffset = -0.09; }
     let stick: THREE.Object3D | null = null;
     if (tourist && Math.random() < 0.4) {
       // palo de selfie en la mano derecha

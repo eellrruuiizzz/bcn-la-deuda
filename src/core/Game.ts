@@ -19,6 +19,7 @@ import { Player } from '../player/Player';
 import { loadGLTF } from './assets';
 import { Traffic, type Obstacle } from '../world/Traffic';
 import { Pedestrians } from '../world/Pedestrians';
+import { Riders } from '../world/Riders';
 import { R } from './physics';
 import { GameAudio } from '../audio/Audio';
 import { Hud } from '../ui/Hud';
@@ -43,6 +44,7 @@ export class Game {
   player!: Player;
   traffic!: Traffic;
   peds!: Pedestrians;
+  riders!: Riders;
   private events!: RAPIER_T.EventQueue;
   audio = new GameAudio();
   private seaDist = 999;
@@ -136,7 +138,9 @@ export class Game {
     this.events = new R.EventQueue(true);
     const dens = { bajo: [12, 14], medio: [22, 28], alto: [28, 36], ultra: [30, 40] }[this.preset.name];
     this.traffic = new Traffic(this.world, this.physics, dens[0]);
-    this.peds = new Pedestrians(this.world, xbot, dens[1]);
+    const michelle = await loadGLTF('Michelle.glb').catch(() => null);
+    this.peds = new Pedestrians(this.world, xbot, dens[1], michelle);
+    this.riders = new Riders(this.world, this.physics, xbot, this.traffic, Math.round(dens[0] / 4));
     const rpos = (x: number, z: number, y = LAND_Y + 1.6) => this.world.toRender(x, z, new THREE.Vector3(), y);
     this.player.onPunch = (x, z, dx, dz) => {
       const hit = this.peds.punch(x, z, dx, dz);
@@ -151,6 +155,12 @@ export class Game {
       setTimeout(() => this.audio.say(g, rpos(p.x, p.z), { voz: p.voz, force: true }), byCar ? 500 : 250);
     };
     this.peds.onScared = (p) => { if (Math.random() < 0.3) this.audio.say(p.tourist ? 'turista_susto' : 'susto', rpos(p.x, p.z), { voz: p.voz }); };
+    this.riders.onHit = (r) => {
+      const pos = rpos(r.x, r.z, LAND_Y + 0.8);
+      this.audio.impact(pos, 0.5); this.rig.addShake(0.3); this.input.rumble(0.7, 0.4, 200);
+      const p = this.peds.ejectDriver(r.x + 1.5, r.z, r.x, r.z);
+      if (p) { const cv = this.car?.body.linvel(); this.peds.knock(p, cv?.x ?? 1, cv?.z ?? 0, true); }
+    };
     this.traffic.onHonk = (c) => this.audio.horn(rpos(c.x, c.z, LAND_Y + 0.8), 0.3 + Math.random() * 0.4, 0.9 + Math.random() * 0.25);
 
     // precargar los chunks cercanos antes de dejar jugar
@@ -243,6 +253,45 @@ export class Game {
     }
   }
 
+  // ---- prueba de rendimiento (?bench): recorrido fijo de cámara y medida de FPS
+  private bench: { t: number; frames: number[]; done: boolean } | null = params.has('bench') ? { t: 0, frames: [], done: false } : null;
+  private static BENCH_PATH: [number, number, number][] = [
+    [1250, -830, 3.5], [1450, -1420, 3.5], [1150, -1520, 35], [700, -1400, 25], [560, -1350, 3], [1300, -900, 4], [2380, -900, 5], [2450, -1250, 5],
+  ];
+  private benchStep(dt: number) {
+    const b = this.bench!;
+    if (b.done) return;
+    const total = 40;
+    b.t += dt;
+    if (b.t > 2) b.frames.push(this.rawDt * 1000); // ignorar los 2 primeros segundos
+    const P = Game.BENCH_PATH;
+    const f = Math.min(b.t / total, 0.9999) * (P.length - 1);
+    const i = Math.floor(f), k = f - i;
+    const a = P[i], c = P[i + 1];
+    const x = a[0] + (c[0] - a[0]) * k, z = a[1] + (c[1] - a[1]) * k, y = a[2] + (c[2] - a[2]) * k;
+    const yaw = Math.atan2(c[0] - a[0], c[1] - a[1]);
+    if (!this.rig.free) this.rig.free = { pos: new THREE.Vector3(), yaw, pitch: 0 };
+    this.rig.free.pos.set(x, y, z);
+    this.rig.free.yaw += Math.atan2(Math.sin(yaw - this.rig.free.yaw), Math.cos(yaw - this.rig.free.yaw)) * Math.min(1, dt * 1.5);
+    this.rig.free.pitch = y > 10 ? -0.45 : -0.03;
+    if (b.t >= total) {
+      b.done = true;
+      const ms = b.frames.slice().sort((p, q) => p - q);
+      const avg = ms.reduce((p, q) => p + q, 0) / ms.length;
+      const p99 = ms[Math.floor(ms.length * 0.99)] ?? avg;
+      const gl = this.renderer.renderer.getContext() as WebGL2RenderingContext;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'desconocida';
+      const txt = `BCN La Deuda · prueba de rendimiento\nPreset: ${this.preset.name} · Resolución: ${innerWidth}x${innerHeight} x${devicePixelRatio}\nGPU: ${gpu}\nFPS medio: ${(1000 / avg).toFixed(1)} · 1% más bajo: ${(1000 / p99).toFixed(1)} FPS\nFotogramas: ${ms.length} · lógica media: ${this.cpuMs.toFixed(1)} ms`;
+      const el = document.createElement('pre');
+      el.className = 'bench-result';
+      el.textContent = txt + '\n\n(Copia este texto y pégaselo a Claude)';
+      document.body.appendChild(el);
+      console.info(txt);
+      (window as unknown as { __bench: string }).__bench = txt;
+    }
+  }
+
   cpuMs = 0;
   step(dtReal: number) {
     const tStart = performance.now();
@@ -274,6 +323,7 @@ export class Game {
     atmo.uTime.value += dt;
     this.simTime += dt;
 
+    if (this.bench) this.benchStep(dtReal);
     const focus = this.rig.free ? this.rig.free.pos : this.car ? this.car.position : this.player.position;
     // obstáculos para el tráfico: jugador, su coche y peatones
     const obstacles: Obstacle[] = [];
@@ -281,6 +331,7 @@ export class Game {
     else obstacles.push({ x: this.player.position.x, z: this.player.position.z, r: 0.4 });
     for (const c of this.cars) if (c !== this.car) obstacles.push({ x: c.position.x, z: c.position.z, r: 1 });
     this.peds.obstacles(obstacles);
+    this.riders.obstacles(obstacles);
 
     // físicas a paso fijo
     this.acc += dt;
@@ -309,7 +360,9 @@ export class Game {
     const kmh = carSpeed * 3.6;
     // peatones: atropellos y huidas
     const cv = this.car ? this.car.body.linvel() : null;
-    this.peds.update(dt, focus.x, focus.z, this.car && cv ? { x: this.car.position.x, z: this.car.position.z, vx: cv.x, vz: cv.z, speed: carSpeed } : null);
+    const carInfo = this.car && cv ? { x: this.car.position.x, z: this.car.position.z, vx: cv.x, vz: cv.z, speed: carSpeed } : null;
+    this.peds.update(dt, focus.x, focus.z, carInfo);
+    this.riders.update(dt, focus.x, focus.z, obstacles, carInfo);
     if (this.car) {
       if (!slow) this.special = Math.min(1, this.special + dtReal * (kmh > 80 ? 0.012 : 0) + (inp.actions.handbrake && kmh > 40 ? dtReal * 0.03 : 0));
       if (this.car.lastImpact > 0.1) { this.rig.addShake(this.car.lastImpact); inp.rumble(this.car.lastImpact, this.car.lastImpact, 200); this.audio.impact(null, this.car.lastImpact); }
@@ -346,7 +399,7 @@ export class Game {
 
     this.hud.update(dtReal, this.rawDt, {
       money: this.money, clock: this.clock.label(), kmh, special: this.special, specialActive: slow, inCar: !!this.car,
-      info: this.hud.dev ? `${this.preset.name} · lógica ${this.cpuMs.toFixed(1)} ms · chunks ${this.world.loadedCount} · tráfico ${this.traffic.cars.length} · peatones ${this.peds.peds.length} · x ${focus.x.toFixed(0)} z ${focus.z.toFixed(0)}` : undefined,
+      info: this.hud.dev ? `${this.preset.name} · lógica ${this.cpuMs.toFixed(1)} ms · chunks ${this.world.loadedCount} · tráfico ${this.traffic.cars.length} · peatones ${this.peds.peds.length} · motos ${this.riders.list.length} · x ${focus.x.toFixed(0)} z ${focus.z.toFixed(0)}` : undefined,
     });
     this.hud.minimap.draw(focus.x, focus.z, this.rig.yaw, yaw);
     // sonido
