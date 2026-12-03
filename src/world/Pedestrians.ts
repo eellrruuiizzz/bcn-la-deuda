@@ -117,6 +117,8 @@ export class Pedestrians {
       if (p.state !== 'down') this.move(p, dt);
       // animar (lejos, con menos frecuencia)
       p.frame++;
+      p.model.setShadow(d < 28);
+      p.model.root.visible = d < 120;
       const every = d > 70 ? 4 : d > 35 ? 2 : 1;
       if (p.frame % every === 0) {
         if (p.state === 'down') p.model.play('idle', 0.1);

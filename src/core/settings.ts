@@ -15,13 +15,16 @@ export interface Preset {
   treeCards: number; // tarjetas de hojas por árbol
   waterDetail: number; // capas de olas
   fogDensity: number;
+  roadRadius: number; // metros con calles detalladas (asfalto, marcas, bordillos)
+  propShadows: boolean; // balcones, farolas y mobiliario proyectan sombra
+  adaptive: boolean; // resolución dinámica para mantener 60 FPS
 }
 
 export const PRESETS: Record<PresetName, Preset> = {
-  bajo: { name: 'bajo', pixelRatio: 1, renderScale: 0.75, shadowMapSize: 1024, shadowRange: 60, chunkRadius: 650, detailRadius: 90, bloom: false, ssao: false, antialias: 'none', treeCards: 6, waterDetail: 2, fogDensity: 1.25 },
-  medio: { name: 'medio', pixelRatio: 1, renderScale: 1, shadowMapSize: 2048, shadowRange: 110, chunkRadius: 900, detailRadius: 150, bloom: true, ssao: false, antialias: 'smaa', treeCards: 10, waterDetail: 3, fogDensity: 1 },
-  alto: { name: 'alto', pixelRatio: 1.5, renderScale: 1, shadowMapSize: 4096, shadowRange: 170, chunkRadius: 1300, detailRadius: 230, bloom: true, ssao: true, antialias: 'smaa', treeCards: 14, waterDetail: 4, fogDensity: 0.85 },
-  ultra: { name: 'ultra', pixelRatio: 2, renderScale: 1, shadowMapSize: 4096, shadowRange: 240, chunkRadius: 1800, detailRadius: 320, bloom: true, ssao: true, antialias: 'smaa', treeCards: 18, waterDetail: 4, fogDensity: 0.7 },
+  bajo: { name: 'bajo', pixelRatio: 1, renderScale: 0.75, shadowMapSize: 1024, shadowRange: 60, chunkRadius: 650, detailRadius: 90, bloom: false, ssao: false, antialias: 'none', treeCards: 6, waterDetail: 2, fogDensity: 1.25, roadRadius: 260, propShadows: false, adaptive: true },
+  medio: { name: 'medio', pixelRatio: 1, renderScale: 1, shadowMapSize: 2048, shadowRange: 110, chunkRadius: 750, detailRadius: 150, bloom: true, ssao: false, antialias: 'smaa', treeCards: 10, waterDetail: 3, fogDensity: 1, roadRadius: 380, propShadows: false, adaptive: true },
+  alto: { name: 'alto', pixelRatio: 1.5, renderScale: 1, shadowMapSize: 4096, shadowRange: 170, chunkRadius: 1300, detailRadius: 230, bloom: true, ssao: true, antialias: 'smaa', treeCards: 14, waterDetail: 4, fogDensity: 0.85, roadRadius: 600, propShadows: true, adaptive: true },
+  ultra: { name: 'ultra', pixelRatio: 2, renderScale: 1, shadowMapSize: 4096, shadowRange: 240, chunkRadius: 1800, detailRadius: 320, bloom: true, ssao: true, antialias: 'smaa', treeCards: 18, waterDetail: 4, fogDensity: 0.7, roadRadius: 900, propShadows: true, adaptive: false },
 };
 
 export function gpuName(gl: WebGL2RenderingContext): string {

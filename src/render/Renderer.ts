@@ -51,9 +51,18 @@ export class Renderer {
   private toneMapping: ToneMappingEffect;
   private renderPass: RenderPass;
 
+  /** escala de resolución interna (resolución dinámica) */
+  scale = 1;
+  private basePR = 1;
+  private emaDt = 1 / 60;
+  private adaptT = 0;
+  private adaptive: boolean;
+
   constructor(canvas: HTMLCanvasElement, preset: Preset, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    this.adaptive = preset.adaptive && !new URLSearchParams(location.search).has('sinadaptar');
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: true, logarithmicDepthBuffer: false });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, preset.pixelRatio) * preset.renderScale);
+    this.basePR = Math.min(devicePixelRatio, preset.pixelRatio) * preset.renderScale;
+    this.renderer.setPixelRatio(this.basePR);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.NoToneMapping;
@@ -65,7 +74,7 @@ export class Renderer {
     this.toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     const effects: Effect[] = [];
     if (preset.bloom) {
-      this.bloom = new BloomEffect({ intensity: 0.9, luminanceThreshold: 0.85, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.7 });
+      this.bloom = new BloomEffect({ intensity: 0.9, luminanceThreshold: 0.85, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.7, resolutionScale: preset.name === 'medio' || preset.name === 'bajo' ? 0.5 : 1 });
       effects.push(this.bloom);
     }
     effects.push(this.exposure, this.toneMapping, this.grade, new VignetteEffect({ offset: 0.3, darkness: 0.45 }));
@@ -100,5 +109,27 @@ export class Renderer {
     this.composer.setSize(w, h, false);
   }
 
-  render(dt: number) { this.composer.render(dt); }
+  /** llamadas de dibujo y triángulos del último fotograma (todas las pasadas, sombras incluidas) */
+  stats = { calls: 0, tris: 0 };
+  /** Ajusta la resolución interna para acercarse a 60 FPS (rawDt = tiempo real del fotograma). */
+  adapt(rawDt: number) {
+    if (!this.adaptive || rawDt <= 0 || rawDt > 0.5) return;
+    this.emaDt += (rawDt - this.emaDt) * 0.05;
+    this.adaptT += rawDt;
+    if (this.adaptT < 1) return;
+    this.adaptT = 0;
+    const prev = this.scale;
+    if (this.emaDt > 1 / 55) this.scale = Math.max(0.6, this.scale - 0.06);
+    else if (this.emaDt < 1 / 66) this.scale = Math.min(1, this.scale + 0.04);
+    if (prev !== this.scale) { this.renderer.setPixelRatio(this.basePR * this.scale); this.resize(); }
+  }
+
+  render(dt: number) {
+    const info = this.renderer.info;
+    info.autoReset = false;
+    info.reset();
+    this.composer.render(dt);
+    this.stats.calls = info.render.calls;
+    this.stats.tris = info.render.triangles;
+  }
 }

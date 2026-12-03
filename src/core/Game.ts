@@ -138,9 +138,11 @@ export class Game {
     this.events = new R.EventQueue(true);
     const dens = { bajo: [12, 14], medio: [22, 28], alto: [28, 36], ultra: [30, 40] }[this.preset.name];
     this.traffic = new Traffic(this.world, this.physics, dens[0]);
-    const michelle = await loadGLTF('Michelle.glb').catch(() => null);
-    this.peds = new Pedestrians(this.world, xbot, dens[1], michelle);
-    this.riders = new Riders(this.world, this.physics, xbot, this.traffic, Math.round(dens[0] / 4));
+    // peatones y conductores con mallas ligeras (tools/simplify-models.ts); Izan con la completa
+    const xbotLite = await loadGLTF('Xbot_lite.glb').catch(() => xbot);
+    const michelle = await loadGLTF('Michelle_lite.glb').catch(() => null);
+    this.peds = new Pedestrians(this.world, xbotLite, dens[1], michelle);
+    this.riders = new Riders(this.world, this.physics, xbotLite, this.traffic, Math.round(dens[0] / 4));
     const rpos = (x: number, z: number, y = LAND_Y + 1.6) => this.world.toRender(x, z, new THREE.Vector3(), y);
     this.player.onPunch = (x, z, dx, dz) => {
       const hit = this.peds.punch(x, z, dx, dz);
@@ -254,7 +256,7 @@ export class Game {
   }
 
   // ---- prueba de rendimiento (?bench): recorrido fijo de cámara y medida de FPS
-  private bench: { t: number; frames: number[]; done: boolean } | null = params.has('bench') ? { t: 0, frames: [], done: false } : null;
+  private bench: { t: number; frames: number[]; done: boolean; calls: number; tris: number; n: number; maxCpu: number } | null = params.has('bench') ? { t: 0, frames: [], done: false, calls: 0, tris: 0, n: 0, maxCpu: 0 } : null;
   private static BENCH_PATH: [number, number, number][] = [
     [1250, -830, 3.5], [1450, -1420, 3.5], [1150, -1520, 35], [700, -1400, 25], [560, -1350, 3], [1300, -900, 4], [2380, -900, 5], [2450, -1250, 5],
   ];
@@ -263,7 +265,7 @@ export class Game {
     if (b.done) return;
     const total = 40;
     b.t += dt;
-    if (b.t > 2) b.frames.push(this.rawDt * 1000); // ignorar los 2 primeros segundos
+    if (b.t > 2) { b.frames.push(this.rawDt * 1000); b.calls += this.renderer.stats.calls; b.tris += this.renderer.stats.tris; b.n++; b.maxCpu = Math.max(b.maxCpu, this.lastCpu); } // ignorar los 2 primeros segundos
     const P = Game.BENCH_PATH;
     const f = Math.min(b.t / total, 0.9999) * (P.length - 1);
     const i = Math.floor(f), k = f - i;
@@ -282,7 +284,7 @@ export class Game {
       const gl = this.renderer.renderer.getContext() as WebGL2RenderingContext;
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'desconocida';
-      const txt = `BCN La Deuda · prueba de rendimiento\nPreset: ${this.preset.name} · Resolución: ${innerWidth}x${innerHeight} x${devicePixelRatio}\nGPU: ${gpu}\nFPS medio: ${(1000 / avg).toFixed(1)} · 1% más bajo: ${(1000 / p99).toFixed(1)} FPS\nFotogramas: ${ms.length} · lógica media: ${this.cpuMs.toFixed(1)} ms`;
+      const txt = `BCN La Deuda · prueba de rendimiento\nPreset: ${this.preset.name} · Resolución: ${innerWidth}x${innerHeight} x${devicePixelRatio}\nGPU: ${gpu}\nFPS medio: ${(1000 / avg).toFixed(1)} · 1% más bajo: ${(1000 / p99).toFixed(1)} FPS · resolución final: ${Math.round(this.renderer.scale * 100)} %\nFotogramas: ${ms.length} · lógica media: ${this.cpuMs.toFixed(1)} ms (peor: ${b.maxCpu.toFixed(0)} ms) · llamadas medias: ${Math.round(b.calls / Math.max(1, b.n))} · triángulos medios: ${(b.tris / Math.max(1, b.n) / 1e6).toFixed(2)} M`;
       const el = document.createElement('pre');
       el.className = 'bench-result';
       el.textContent = txt + '\n\n(Copia este texto y pégaselo a Claude)';
@@ -293,6 +295,7 @@ export class Game {
   }
 
   cpuMs = 0;
+  lastCpu = 0;
   step(dtReal: number) {
     const tStart = performance.now();
     const inp = this.input;
@@ -399,7 +402,7 @@ export class Game {
 
     this.hud.update(dtReal, this.rawDt, {
       money: this.money, clock: this.clock.label(), kmh, special: this.special, specialActive: slow, inCar: !!this.car,
-      info: this.hud.dev ? `${this.preset.name} · lógica ${this.cpuMs.toFixed(1)} ms · chunks ${this.world.loadedCount} · tráfico ${this.traffic.cars.length} · peatones ${this.peds.peds.length} · motos ${this.riders.list.length} · x ${focus.x.toFixed(0)} z ${focus.z.toFixed(0)}` : undefined,
+      info: this.hud.dev ? `${this.preset.name} · lógica ${this.cpuMs.toFixed(1)} ms · ${this.renderer.stats.calls} llamadas · res ${Math.round(this.renderer.scale * 100)}% · ${(this.renderer.stats.tris / 1e6).toFixed(2)} M tri · chunks ${this.world.loadedCount} · tráfico ${this.traffic.cars.length} · peatones ${this.peds.peds.length} · motos ${this.riders.list.length} · x ${focus.x.toFixed(0)} z ${focus.z.toFixed(0)}` : undefined,
     });
     this.hud.minimap.draw(focus.x, focus.z, this.rig.yaw, yaw);
     // sonido
@@ -430,7 +433,9 @@ export class Game {
       this.vendorTimer = 25 + Math.random() * 20;
       if (this.world.surfaceAt(focus.x, focus.z) === 2 || this.seaDist < 60 && atmo.uNight.value < 0.5) this.audio.say('vendedor', this.world.toRender(focus.x + 6, focus.z + 4, new THREE.Vector3(), LAND_Y + 1.6), { who: 'Vendedor' });
     }
-    this.cpuMs = this.cpuMs * 0.9 + (performance.now() - tStart) * 0.1; // lógica (sin el render)
+    this.lastCpu = performance.now() - tStart;
+    this.cpuMs = this.cpuMs * 0.9 + this.lastCpu * 0.1; // lógica (sin el render)
+    this.renderer.adapt(this.rawDt);
     this.renderer.render(dtReal);
     inp.endFrame();
   }

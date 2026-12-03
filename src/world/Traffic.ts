@@ -6,7 +6,7 @@ import type RAPIER_T from '@dimforge/rapier3d-compat';
 import { R } from '../core/physics';
 import { RoadGraph, samplePolyline, lanePts, type Lane, type GEdge } from './RoadGraph';
 import { RoadKind, LAND_Y } from './constants';
-import { buildCarModel, CAR_SPECS, type CarSpec } from '../vehicles/CarModel';
+import { buildMergedCar, CAR_SPECS, type CarSpec } from '../vehicles/CarModel';
 import type { World } from './World';
 
 const COLORS = [0xc8c8c8, 0xeeeeee, 0x111214, 0x5a5d61, 0x1c2b44, 0x8b1a1a, 0x9aa3a8, 0x2e3a2c, 0xd9d4c8, 0x203048];
@@ -32,7 +32,7 @@ interface Light { node: number; phase: number; axis: number }
 export class Traffic {
   readonly graph: RoadGraph;
   readonly cars: NpcCar[] = [];
-  private templates: { root: THREE.Group; head: THREE.MeshStandardMaterial }[] = [];
+  private templates: { root: THREE.Group; head: THREE.MeshStandardMaterial; paint: THREE.Material }[] = [];
   private lights = new Map<number, Light>();
   private signalViz: { x: number; z: number; node: number; dirX: number; dirZ: number }[] = [];
   private bulbs: THREE.InstancedMesh;
@@ -45,7 +45,7 @@ export class Traffic {
   constructor(world: World, private physics: RAPIER_T.World, maxCars: number) {
     this.max = maxCars;
     this.graph = new RoadGraph(world.roadsForMap, RoadGraph.isCarRoad);
-    for (const s of CAR_SPECS) { const v = buildCarModel(s); this.templates.push({ root: v.root, head: v.headMat }); }
+    for (const s of CAR_SPECS) { const v = buildMergedCar(s); this.templates.push({ root: v.root, head: v.head, paint: v.paint }); }
     world.root.add(this.group);
     // semáforos: cada farola-semáforo de OSM se asocia al cruce más cercano
     const sig = world.signals;
@@ -84,7 +84,7 @@ export class Traffic {
       this.signalViz.push({ x, z, node: best, dirX, dirZ });
     }
     // bombillas: rojo, ámbar, verde por semáforo
-    const g = new THREE.SphereGeometry(0.1, 8, 6);
+    const g = new THREE.OctahedronGeometry(0.1, 0); // 8 triángulos por bombilla
     const n = this.signalViz.length * 3;
     this.bulbs = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, n));
     this.bulbColors = new Float32Array(Math.max(1, n) * 3);
@@ -152,8 +152,8 @@ export class Traffic {
       const color = specIdx === 4 ? spec.color : COLORS[Math.floor(Math.random() * COLORS.length)];
       const root = this.templates[specIdx].root.clone(true);
       const paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.15, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.05 });
-      const srcPaint = (this.templates[specIdx].root.children[0].children[0] as THREE.Mesh).material;
-      root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === srcPaint) m.material = paint; if (m.isMesh) m.castShadow = true; });
+      const srcPaint = this.templates[specIdx].paint;
+      root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === srcPaint) m.material = paint; });
       const body = this.physics.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(tmp.x, LAND_Y, tmp.z));
       const col = this.physics.createCollider(R.ColliderDesc.cuboid(spec.width / 2 - 0.05, 0.6, spec.length / 2 - 0.05).setTranslation(0, 0.7, 0)
         .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(2000), body);
