@@ -70,7 +70,7 @@ export class Renderer {
     }
     effects.push(this.exposure, this.toneMapping, this.grade, new VignetteEffect({ offset: 0.3, darkness: 0.45 }));
     const noise = new NoiseEffect({ blendFunction: BlendFunction.SOFT_LIGHT, premultiply: false });
-    noise.blendMode.opacity.value = 0.18;
+    noise.blendMode.opacity.value = 0.06;
     effects.push(noise);
     this.composer.addPass(new EffectPass(camera, ...effects));
     if (preset.antialias === 'smaa') this.composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));

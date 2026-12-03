@@ -13,7 +13,7 @@ export const atmo = {
   uFogHeight: { value: 0.006 },
   uWet: { value: 0 },
   uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
-  uCloudCover: { value: 0.35 },
+  uCloudCover: { value: 0.22 },
 };
 
 /** GLSL: color del cielo en una dirección (lo usan cielo, agua y niebla). */
@@ -103,8 +103,8 @@ const KEYS: Key[] = [
   { e: -18, zen: C(0.004, 0.006, 0.016), hor: C(0.02, 0.025, 0.045), glow: C(0, 0, 0), sun: C(0, 0, 0), sunI: 0, fog: C(0.025, 0.03, 0.05), amb: 0.18, exposure: 1.9 },
   { e: -8, zen: C(0.012, 0.02, 0.06), hor: C(0.08, 0.07, 0.12), glow: C(0.12, 0.05, 0.06), sun: C(0, 0, 0), sunI: 0, fog: C(0.06, 0.06, 0.1), amb: 0.25, exposure: 1.6 },
   { e: -2, zen: C(0.05, 0.08, 0.2), hor: C(0.5, 0.28, 0.25), glow: C(0.9, 0.35, 0.15), sun: C(1, 0.3, 0.1), sunI: 0, fog: C(0.32, 0.24, 0.26), amb: 0.45, exposure: 1.2 },
-  { e: 2, zen: C(0.1, 0.17, 0.38), hor: C(1.0, 0.5, 0.27), glow: C(1.4, 0.55, 0.2), sun: C(1, 0.45, 0.16), sunI: 2.2, fog: C(0.72, 0.5, 0.38), amb: 0.6, exposure: 1.0 },
-  { e: 8, zen: C(0.16, 0.28, 0.55), hor: C(1.0, 0.72, 0.48), glow: C(1.2, 0.68, 0.32), sun: C(1, 0.66, 0.36), sunI: 3.4, fog: C(0.86, 0.72, 0.58), amb: 0.75, exposure: 0.95 },
+  { e: 2, zen: C(0.07, 0.14, 0.36), hor: C(0.78, 0.36, 0.17), glow: C(1.0, 0.38, 0.12), sun: C(1, 0.45, 0.16), sunI: 2.2, fog: C(0.6, 0.45, 0.4), amb: 0.6, exposure: 1.0 },
+  { e: 8, zen: C(0.12, 0.25, 0.56), hor: C(0.82, 0.6, 0.42), glow: C(0.95, 0.52, 0.22), sun: C(1, 0.66, 0.36), sunI: 3.4, fog: C(0.72, 0.66, 0.6), amb: 0.75, exposure: 0.95 },
   { e: 20, zen: C(0.17, 0.35, 0.7), hor: C(0.78, 0.82, 0.88), glow: C(0.7, 0.6, 0.45), sun: C(1, 0.88, 0.72), sunI: 4.2, fog: C(0.74, 0.79, 0.86), amb: 0.9, exposure: 0.9 },
   { e: 50, zen: C(0.12, 0.3, 0.68), hor: C(0.68, 0.78, 0.9), glow: C(0.45, 0.42, 0.38), sun: C(1, 0.96, 0.9), sunI: 4.8, fog: C(0.68, 0.76, 0.86), amb: 1, exposure: 0.85 },
 ];

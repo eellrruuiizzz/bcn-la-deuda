@@ -21,7 +21,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font
 .toast .msg { font-size: 17px; margin-top: 4px; }
 #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 10; }
 #menu.hidden { display: none; }
-.menu-bg { position: absolute; inset: 0; background: url('../../referencias/01-eixample-atardecer.png') center/cover; filter: brightness(.45) saturate(1.1); }
+.menu-bg { position: absolute; inset: 0; background: url('./menu.jpg') center/cover; filter: brightness(.45) saturate(1.1); }
 .menu-inner { position: relative; text-align: center; max-width: 720px; padding: 20px; }
 #menu h1 { font-size: 86px; font-weight: 900; letter-spacing: 2px; text-shadow: 0 6px 24px #000; }
 #menu h1 span { color: #e6403a; }

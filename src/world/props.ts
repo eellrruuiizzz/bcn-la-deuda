@@ -11,12 +11,12 @@ function leafTexture(): THREE.Texture {
   const g = c.getContext('2d')!;
   g.clearRect(0, 0, 256, 256);
   let s = 5; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 520; i++) {
     const x = 20 + r() * 216, y = 20 + r() * 216, rad = 7 + r() * 9, a = r() * 6.28;
     const dist = Math.hypot(x - 128, y - 128);
     if (dist > 118 * (0.75 + r() * 0.3)) continue;
     const v = 0.65 + r() * 0.5;
-    g.fillStyle = `rgb(${70 * v | 0},${105 * v | 0},${38 * v | 0})`;
+    g.fillStyle = `rgb(${92 * v | 0},${128 * v | 0},${52 * v | 0})`;
     g.save(); g.translate(x, y); g.rotate(a);
     // hoja palmeada del plátano de sombra (5 lóbulos)
     g.beginPath();
@@ -73,7 +73,7 @@ function windSway(mat: THREE.Material, amount: number) {
 export function makePropKit(bark: THREE.Texture, treeCards: number): PropKit {
   const metal = new THREE.MeshStandardMaterial({ color: 0x2c2f31, roughness: 0.45, metalness: 0.8 });
   const barkMat = new THREE.MeshStandardMaterial({ map: bark, color: 0xb8b0a0, roughness: 0.95 });
-  const leafMat = new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8, color: 0xc8d6a0 });
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, color: 0xd8e6b0 });
   windSway(leafMat, 0.02);
   const frondMat = new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 });
   windSway(frondMat, 0.03);
@@ -85,13 +85,16 @@ export function makePropKit(bark: THREE.Texture, treeCards: number): PropKit {
   const branchB = new THREE.CylinderGeometry(0.06, 0.1, 2.4, 5, 1, true); branchB.rotateZ(-0.55); branchB.rotateY(2); branchB.translate(-0.4, 5.5, 0.5);
   const trunkGeo = mergeGeos([trunk, branchA, branchB]);
   const cards: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < treeCards; i++) {
-    const s = 2.6 + rand(i) * 1.8;
-    const q = new THREE.PlaneGeometry(s, s);
-    q.rotateX(-Math.PI / 2 + (rand(i + 3) - 0.5) * 1.6);
+  const nCards = treeCards * 2;
+  for (let i = 0; i < nCards; i++) {
+    // tarjetas casi verticales repartidas en un elipsoide: copa con volumen desde cualquier ángulo
+    const s = 2.4 + rand(i) * 1.6;
+    const q = new THREE.PlaneGeometry(s, s * 0.9);
+    const horizontal = i % 5 === 0;
+    q.rotateX(horizontal ? -Math.PI / 2 + (rand(i + 3) - 0.5) * 0.5 : (rand(i + 3) - 0.5) * 0.9);
     q.rotateY(rand(i + 7) * Math.PI * 2);
-    const a = rand(i + 11) * 6.28, r = rand(i + 13) * 1.9;
-    q.translate(Math.cos(a) * r, 6.6 + (rand(i + 17) - 0.3) * 2.2, Math.sin(a) * r);
+    const a = rand(i + 11) * 6.28, r = Math.sqrt(rand(i + 13)) * 2.3;
+    q.translate(Math.cos(a) * r, 6.4 + (rand(i + 17) - 0.5) * 2.6 + (horizontal ? 1.2 : 0), Math.sin(a) * r);
     cards.push(q);
   }
   const crownGeo = mergeGeos(cards);

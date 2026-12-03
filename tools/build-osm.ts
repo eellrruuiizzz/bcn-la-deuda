@@ -614,9 +614,11 @@ for (let i = 0; i < mask.length; i++) {
   let h: number;
   const d = dist[i];
   if (mask[i] === 1 || mask[i] === 3) h = LAND_Y;
-  else if (mask[i] === 2) h = 0.15 + (LAND_Y - 0.15) * smooth(0, 55, d);
-  else if (nearBeach[i] || d >= BAND) h = -Math.min(0.35 + d * 0.045, 11);
-  else h = -Math.min(1 + d * 2, 10);
+  // la arena cruza el nivel del mar exactamente sobre la línea de costa real (orilla suave, sin escalones)
+  else if (mask[i] === 2) h = Math.min(LAND_Y, 0.035 * d + (LAND_Y - 0.035 * 55) * smooth(0, 55, d));
+  else if (d >= BAND) h = -11; // mar abierto / centro de las dársenas
+  else if (nearBeach[i]) h = -Math.min(d * 0.045 + Math.max(0, d - 30) * 0.1, 11); // playa: pendiente suave
+  else h = -Math.min(1.5 + d * 2, 10.5); // muelle: cae en vertical
   heights[i] = Math.max(-127, Math.min(127, Math.round(h * 10)));
 }
 console.timeEnd('costa');

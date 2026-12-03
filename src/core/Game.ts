@@ -75,7 +75,7 @@ export class Game {
     this.clock.minutes = params.has('hora') ? Number(params.get('hora')) * 60 : (sunset - 0.8) * 60;
 
     // escena
-    this.scene.fog = new THREE.FogExp2(0xaabbcc, 0.00045 * this.preset.fogDensity);
+    this.scene.fog = new THREE.FogExp2(0xaabbcc, 0.00032 * this.preset.fogDensity);
     this.scene.add(this.sky.mesh);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(this.preset.shadowMapSize, this.preset.shadowMapSize);

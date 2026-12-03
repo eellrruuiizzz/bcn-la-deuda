@@ -58,12 +58,13 @@ export class Car {
 
   update(dt: number, a: Actions | null) {
     const c = this.controller;
+    this.body.resetForces(true); // en Rapier las fuerzas se acumulan entre pasos
     const v = this.body.linvel();
     const kmh = Math.abs(this.speed) * 3.6;
     const throttle = a?.throttle ?? 0, brakeIn = a?.brake ?? 0, handbrake = a?.handbrake ?? false;
     const steerIn = -(a?.moveX ?? 0);
     // dirección más suave a alta velocidad
-    const maxSteer = THREE.MathUtils.lerp(0.62, 0.16, Math.min(kmh / 170, 1));
+    const maxSteer = THREE.MathUtils.lerp(0.6, 0.11, Math.min(kmh / 150, 1));
     this.steer = THREE.MathUtils.damp(this.steer, steerIn * maxSteer, steerIn === 0 ? 10 : 6, dt);
     c.setWheelSteering(0, this.steer);
     c.setWheelSteering(1, this.steer);
@@ -72,7 +73,7 @@ export class Car {
     const fwd = this.speed;
     if (throttle > 0.02) engine = throttle * (kmh < 200 ? 5200 * (1 - kmh / 240) + 900 : 0);
     if (brakeIn > 0.02) {
-      if (fwd > 1.5) brake = brakeIn * 55;
+      if (fwd > 1.5) brake = brakeIn * 110;
       else engine = -brakeIn * 2600 * (kmh < 45 ? 1 : 0);
     }
     const useNitro = (a?.nitro ?? false) && this.nitro > 0 && throttle > 0.1;
@@ -83,8 +84,8 @@ export class Car {
     }
     if (handbrake) { c.setWheelBrake(2, 30); c.setWheelBrake(3, 30); }
     // agarre: el freno de mano suelta el eje trasero para derrapar
-    const rearGrip = handbrake ? 0.9 : 2.4;
-    for (let i = 0; i < 4; i++) c.setWheelFrictionSlip(i, (i < 2 ? 2.8 : rearGrip) * this.grip);
+    const rearGrip = handbrake ? 0.55 : 1.35;
+    for (let i = 0; i < 4; i++) c.setWheelFrictionSlip(i, (i < 2 ? 1.55 : rearGrip) * this.grip);
     // frenado de motor suave
     if (throttle < 0.02 && brakeIn < 0.02 && !handbrake) for (let i = 0; i < 4; i++) c.setWheelBrake(i, 1.2);
     this.braking = brakeIn > 0.05 && fwd > 0.5 || handbrake;
